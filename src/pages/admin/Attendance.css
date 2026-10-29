@@ -1181,3 +1181,16 @@
   border-radius: 10px !important;
   margin-top: 4px;
 }
+
+.admin-attendance-page .aa-terminal-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid rgba(37, 186, 231, 0.3);
+  border-radius: 7px;
+  background: rgba(37, 186, 231, 0.08);
+  color: #25bae7;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}

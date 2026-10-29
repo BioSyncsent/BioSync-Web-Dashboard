@@ -781,6 +781,7 @@ export default function AdminAttendance() {
         record.course,
         record.department,
         record.deviceId,
+        record.terminalId,
         record.authMethod,
         record.rfidCardId,
         record.verificationResult,
@@ -1243,7 +1244,9 @@ export default function AdminAttendance() {
                         <strong>{record.authMethod || "Unknown"}</strong>
                         <small>{titleCase(record.verificationResult)}</small>
                       </td>
-                      <td>—</td>
+                      <td>
+                          {record.terminalId || record.deviceId || "—"}
+                      </td>
                       <td>
                         <div className="aa-row-actions">
                           <button type="button" className="aa-icon-button" aria-label="View attendance details" onClick={() => setModal({ mode: "view", id: record.id })}>
@@ -1324,7 +1327,7 @@ export default function AdminAttendance() {
                   ["Authentication", detailRecord.authMethod],
                   ["Verification", titleCase(detailRecord.verificationResult)],
                   ["RFID card", detailRecord.rfidCardId],
-                  ["Device", "—"],
+                  ["Device", detailRecord.terminalId || detailRecord.deviceId || "—"],
                   ["Notes", detailRecord.notes],
                   ["Record ID", detailRecord.id],
                 ].map(([label, value]) => (

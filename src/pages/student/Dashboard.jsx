@@ -1,11 +1,6 @@
-import {
-  useCallback,
-  useMemo,
-} from "react";
 
-import {
-  useNavigate,
-} from "react-router-dom";
+import { useCallback, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 
 import {
   Activity,
@@ -40,10 +35,7 @@ import {
 } from "recharts";
 
 import { useAuth } from "../../contexts/AuthContext";
-
-import {
-  useFirestoreSubscription,
-} from "../../hooks/useFirestoreSubscription";
+import { useFirestoreSubscription } from "../../hooks/useFirestoreSubscription";
 
 import {
   subscribeToStudentAttendance,
@@ -53,109 +45,70 @@ import {
 import "./Dashboard.css";
 
 /* =========================================================
-   DATE HELPERS
+   HELPERS
 ========================================================= */
 
 function toSafeDate(value) {
-  if (!value) {
-    return null;
-  }
+  if (!value) return null;
+  if (value instanceof Date) return value;
+  if (typeof value.toDate === "function") return value.toDate();
 
-  if (value instanceof Date) {
-    return value;
-  }
-
-  if (typeof value?.toDate === "function") {
-    return value.toDate();
-  }
-
-  const parsedDate = new Date(value);
-
-  return Number.isNaN(parsedDate.getTime())
-    ? null
-    : parsedDate;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 function getRecordDate(record) {
   return toSafeDate(
-    record?.timestamp ??
-      record?.date ??
-      record?.createdAt
+    record?.timestamp ?? record?.date ?? record?.createdAt
   );
 }
 
 function getLocalDateKey(value) {
   const date = toSafeDate(value);
+  if (!date) return "";
 
-  if (!date) {
-    return "";
-  }
-
-  const year = date.getFullYear();
-
-  const month = String(
-    date.getMonth() + 1
-  ).padStart(2, "0");
-
-  const day = String(
-    date.getDate()
-  ).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
-function isSameDay(firstValue, secondValue) {
-  return (
-    getLocalDateKey(firstValue) ===
-    getLocalDateKey(secondValue)
-  );
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
 }
 
 function formatDate(value) {
   const date = toSafeDate(value);
 
-  if (!date) {
-    return "N/A";
-  }
-
-  return date.toLocaleDateString("en-MY", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+  return date
+    ? date.toLocaleDateString("en-MY", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      })
+    : "N/A";
 }
 
 function formatLongDate(value) {
   const date = toSafeDate(value);
 
-  if (!date) {
-    return "N/A";
-  }
-
-  return date.toLocaleDateString("en-MY", {
-    weekday: "long",
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
+  return date
+    ? date.toLocaleDateString("en-MY", {
+        weekday: "long",
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+      })
+    : "N/A";
 }
 
 function formatTime(value) {
   const date = toSafeDate(value);
 
-  if (!date) {
-    return "N/A";
-  }
-
-  return date.toLocaleTimeString("en-MY", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return date
+    ? date.toLocaleTimeString("en-MY", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "N/A";
 }
-
-/* =========================================================
-   TEXT AND STATUS HELPERS
-========================================================= */
 
 function normalizeStatus(value) {
   return String(value || "")
@@ -165,69 +118,71 @@ function normalizeStatus(value) {
 }
 
 function formatLabel(value) {
-  const normalizedValue = String(
-    value || ""
-  )
+  const normalized = String(value || "")
     .trim()
     .replace(/[_-]+/g, " ");
 
-  if (!normalizedValue) {
-    return "N/A";
-  }
+  return normalized
+    ? normalized.replace(/\b\w/g, (letter) => letter.toUpperCase())
+    : "N/A";
+}
 
-  return normalizedValue.replace(
-    /\b\w/g,
-    (letter) => letter.toUpperCase()
-  );
+function getStatusClass(status) {
+  const normalized = normalizeStatus(status);
+  const statuses = [
+    "present", "late", "absent", "excused",
+    "pending", "under_review", "awaiting_information",
+    "approved", "rejected", "cancelled", "closed",
+  ];
+
+  return statuses.includes(normalized)
+    ? `sd-status sd-status-${normalized}`
+    : "sd-status sd-status-unknown";
 }
 
 function getGreeting() {
   const hour = new Date().getHours();
 
-  if (hour < 12) {
-    return "Good morning";
-  }
-
-  if (hour < 18) {
-    return "Good afternoon";
-  }
-
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
   return "Good evening";
 }
 
-function getStatusClass(status) {
-  const normalizedStatus =
-    normalizeStatus(status);
+/* =========================================================
+   TERMINAL ID — SAME STYLE AS ADMIN ATTENDANCE
+========================================================= */
 
-  const supportedStatuses = [
-    "present",
-    "late",
-    "absent",
-    "excused",
-    "pending",
-    "under_review",
-    "awaiting_information",
-    "approved",
-    "rejected",
-    "cancelled",
-    "closed",
-  ];
+function getTerminalId(record) {
+  const value =
+    record?.terminalId ||
+    record?.deviceId ||
+    record?.deviceName;
 
-  if (
-    supportedStatuses.includes(
-      normalizedStatus
-    )
-  ) {
-    return `sd-status sd-status-${normalizedStatus}`;
-  }
-
-  return "sd-status sd-status-unknown";
+  return typeof value === "string" && value.trim()
+    ? value.trim()
+    : null;
 }
 
-function getAttendanceInsight(
-  attendanceRate,
-  summary
-) {
+function TerminalBadge({ record }) {
+  const terminalId = getTerminalId(record);
+
+  if (!terminalId) {
+    return <span className="sd-terminal-unknown">—</span>;
+  }
+
+  return (
+    <span className="sd-terminal-badge" title={terminalId}>
+      <Monitor size={14} />
+      {terminalId}
+    </span>
+  );
+}
+
+/* =========================================================
+   ATTENDANCE INSIGHT
+========================================================= */
+
+function getAttendanceInsight(rate, summary) {
   if (summary.knownTotal === 0) {
     return {
       tone: "neutral",
@@ -237,7 +192,7 @@ function getAttendanceInsight(
     };
   }
 
-  if (attendanceRate >= 90) {
+  if (rate >= 90) {
     return {
       tone: "success",
       title: "Excellent attendance",
@@ -246,7 +201,7 @@ function getAttendanceInsight(
     };
   }
 
-  if (attendanceRate >= 80) {
+  if (rate >= 80) {
     return {
       tone: "primary",
       title: "Good attendance progress",
@@ -264,46 +219,28 @@ function getAttendanceInsight(
 }
 
 /* =========================================================
-   WEEKLY CHART
+   WEEKLY CHART DATA
 ========================================================= */
 
 function createWeeklyChartData(records) {
   const today = new Date();
-
   today.setHours(0, 0, 0, 0);
 
   const days = [];
 
-  for (
-    let dayOffset = 6;
-    dayOffset >= 0;
-    dayOffset -= 1
-  ) {
+  for (let offset = 6; offset >= 0; offset--) {
     const date = new Date(today);
-
-    date.setDate(
-      today.getDate() - dayOffset
-    );
+    date.setDate(today.getDate() - offset);
 
     days.push({
       key: getLocalDateKey(date),
-
-      day: date.toLocaleDateString(
-        "en-MY",
-        {
-          weekday: "short",
-        }
-      ),
-
-      dateLabel:
-        date.toLocaleDateString(
-          "en-MY",
-          {
-            day: "2-digit",
-            month: "short",
-          }
-        ),
-
+      day: date.toLocaleDateString("en-MY", {
+        weekday: "short",
+      }),
+      dateLabel: date.toLocaleDateString("en-MY", {
+        day: "2-digit",
+        month: "short",
+      }),
       present: 0,
       late: 0,
       absent: 0,
@@ -311,108 +248,70 @@ function createWeeklyChartData(records) {
     });
   }
 
-  const daysByKey =
-    Object.fromEntries(
-      days.map((day) => [
-        day.key,
-        day,
-      ])
-    );
+  const byDate = Object.fromEntries(
+    days.map((day) => [day.key, day])
+  );
 
   records.forEach((record) => {
-    const recordDate =
-      getRecordDate(record);
-
-    const key =
-      getLocalDateKey(recordDate);
-
-    const day = daysByKey[key];
-
-    if (!day) {
-      return;
-    }
-
-    const status =
-      normalizeStatus(record.status);
+    const key = getLocalDateKey(getRecordDate(record));
+    const day = byDate[key];
+    const status = normalizeStatus(record.status);
 
     if (
-      Object.prototype.hasOwnProperty.call(
-        day,
-        status
-      )
+      day &&
+      ["present", "late", "absent", "excused"].includes(status)
     ) {
       day[status] += 1;
     }
   });
 
-  return days.map(
-    ({ key, ...day }) => day
-  );
+  return days.map(({ key, ...rest }) => rest);
 }
 
 /* =========================================================
-   MAIN COMPONENT
+   MAIN STUDENT DASHBOARD
 ========================================================= */
 
-function StudentDashboard() {
-  const {
-    user,
-    loading: authLoading,
-  } = useAuth();
-
+export default function StudentDashboard() {
+  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
 
-  const subscribeAttendance =
-    useCallback(
-      (onData, onError) => {
-        if (!user?.uid) {
-          onData([]);
-          return () => {};
-        }
+  const subscribeAttendance = useCallback(
+    (onData, onError) => {
+      if (!user?.uid) {
+        onData([]);
+        return () => {};
+      }
 
-        return subscribeToStudentAttendance(
-          user,
-          onData,
-          onError
-        );
-      },
-      [user]
-    );
+      return subscribeToStudentAttendance(user, onData, onError);
+    },
+    [user]
+  );
 
-  const subscribeDisputes =
-    useCallback(
-      (onData, onError) => {
-        if (!user?.uid) {
-          onData([]);
-          return () => {};
-        }
+  const subscribeDisputes = useCallback(
+    (onData, onError) => {
+      if (!user?.uid) {
+        onData([]);
+        return () => {};
+      }
 
-        return subscribeToStudentDisputes(
-          user,
-          onData,
-          onError
-        );
-      },
-      [user]
-    );
+      return subscribeToStudentDisputes(user, onData, onError);
+    },
+    [user]
+  );
 
-  const attendanceSubscription =
-    useFirestoreSubscription(
-      subscribeAttendance,
-      [user?.uid]
-    );
+  const attendanceSubscription = useFirestoreSubscription(
+    subscribeAttendance,
+    [user?.uid]
+  );
 
-  const disputesSubscription =
-    useFirestoreSubscription(
-      subscribeDisputes,
-      [user?.uid]
-    );
+  const disputesSubscription = useFirestoreSubscription(
+    subscribeDisputes,
+    [user?.uid]
+  );
 
-  const attendanceRecords =
-    attendanceSubscription.data ?? [];
-
-  const disputes =
-    disputesSubscription.data ?? [];
+  const attendanceRecords = attendanceSubscription.data ?? [];
+  const disputes = disputesSubscription.data ?? [];
 
   const loading =
     authLoading ||
@@ -423,32 +322,21 @@ function StudentDashboard() {
     attendanceSubscription.error ||
     disputesSubscription.error;
 
-  /* =======================================================
-     ATTENDANCE SUMMARY
-  ======================================================= */
+  /* =========================
+     SUMMARY CALCULATIONS
+  ========================= */
 
   const summary = useMemo(() => {
     return attendanceRecords.reduce(
       (result, record) => {
-        const status =
-          normalizeStatus(record.status);
+        const status = normalizeStatus(record.status);
+        result.total++;
 
-        result.total += 1;
-
-        if (status === "present") {
-          result.present += 1;
-          result.knownTotal += 1;
-        } else if (status === "late") {
-          result.late += 1;
-          result.knownTotal += 1;
-        } else if (status === "absent") {
-          result.absent += 1;
-          result.knownTotal += 1;
-        } else if (status === "excused") {
-          result.excused += 1;
-          result.knownTotal += 1;
+        if (Object.hasOwn(result, status) && status !== "total") {
+          result[status]++;
+          result.knownTotal++;
         } else {
-          result.unknown += 1;
+          result.unknown++;
         }
 
         return result;
@@ -466,91 +354,67 @@ function StudentDashboard() {
   }, [attendanceRecords]);
 
   const attendanceRate = useMemo(() => {
-    if (summary.knownTotal === 0) {
-      return 0;
-    }
-
-    const attended =
-      summary.present +
-      summary.late +
-      summary.excused;
+    if (!summary.knownTotal) return 0;
 
     return Math.round(
-      (attended / summary.knownTotal) *
+      ((summary.present + summary.late + summary.excused) /
+        summary.knownTotal) *
         100
     );
   }, [summary]);
 
   const activeDisputes = useMemo(() => {
-    const activeStatuses = [
+    const active = [
       "pending",
       "under_review",
       "awaiting_information",
     ];
 
-    return disputes.filter((dispute) =>
-      activeStatuses.includes(
-        normalizeStatus(dispute.status)
-      )
+    return disputes.filter((item) =>
+      active.includes(normalizeStatus(item.status))
     );
   }, [disputes]);
 
-  const todayAttendance = useMemo(() => {
-    const today = new Date();
-
-    return (
-      attendanceRecords.find((record) =>
-        isSameDay(
-          getRecordDate(record),
-          today
-        )
-      ) ?? null
-    );
-  }, [attendanceRecords]);
-
-  const latestAttendance =
-    attendanceRecords[0] ?? null;
-
-  const latestDispute =
-    disputes[0] ?? null;
-
-  const recentAttendance =
-    attendanceRecords.slice(0, 5);
-
-  const weeklyChartData = useMemo(
+  const sortedAttendance = useMemo(
     () =>
-      createWeeklyChartData(
-        attendanceRecords
+      [...attendanceRecords].sort(
+        (a, b) =>
+          (getRecordDate(b)?.getTime() || 0) -
+          (getRecordDate(a)?.getTime() || 0)
       ),
     [attendanceRecords]
   );
 
-  const hasWeeklyChartData =
-    weeklyChartData.some(
-      (day) =>
-        day.present > 0 ||
-        day.late > 0 ||
-        day.absent > 0 ||
-        day.excused > 0
-    );
+  const todayAttendance = useMemo(() => {
+    const today = getLocalDateKey(new Date());
 
-  const insight = useMemo(
-    () =>
-      getAttendanceInsight(
-        attendanceRate,
-        summary
-      ),
-    [attendanceRate, summary]
+    return (
+      sortedAttendance.find(
+        (record) =>
+          getLocalDateKey(getRecordDate(record)) === today
+      ) ?? null
+    );
+  }, [sortedAttendance]);
+
+  const latestAttendance = sortedAttendance[0] ?? null;
+  const latestDispute = disputes[0] ?? null;
+  const recentAttendance = sortedAttendance.slice(0, 5);
+
+  const weeklyChartData = useMemo(
+    () => createWeeklyChartData(attendanceRecords),
+    [attendanceRecords]
   );
+
+  const hasWeeklyChartData = weeklyChartData.some(
+    (day) =>
+      day.present || day.late || day.absent || day.excused
+  );
+
+  const insight = getAttendanceInsight(attendanceRate, summary);
 
   const studentName =
     user?.fullName ||
-    [
-      user?.firstName,
-      user?.lastName,
-    ]
-      .filter(Boolean)
-      .join(" ") ||
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
     "Student";
 
   const firstName =
@@ -563,9 +427,7 @@ function StudentDashboard() {
       label: "Attendance Rate",
       value: `${attendanceRate}%`,
       helper: `${summary.knownTotal} recorded day${
-        summary.knownTotal === 1
-          ? ""
-          : "s"
+        summary.knownTotal === 1 ? "" : "s"
       }`,
       icon: Gauge,
       tone: "primary",
@@ -607,41 +469,24 @@ function StudentDashboard() {
     },
   ];
 
-  function handleRetry() {
-    attendanceSubscription.retry();
-    disputesSubscription.retry();
-  }
-
-  /* =======================================================
-     LOADING STATE
-  ======================================================= */
+  /* =========================
+     LOADING
+  ========================= */
 
   if (loading) {
     return (
       <div className="sd-page">
         <div className="sd-loading-card">
-          <div className="sd-loading-spinner" />
-
+          <span className="sd-loading-spinner" />
           <div>
-            <h2>
-              Loading your dashboard
-            </h2>
-
-            <p>
-              Retrieving your attendance
-              and dispute information.
-            </p>
+            <h2>Loading your dashboard</h2>
+            <p>Retrieving your attendance and dispute information.</p>
           </div>
         </div>
 
         <div className="sd-skeleton-grid">
-          {Array.from({
-            length: 6,
-          }).map((_, index) => (
-            <div
-              className="sd-skeleton-card"
-              key={index}
-            >
+          {Array.from({ length: 6 }).map((_, index) => (
+            <div className="sd-skeleton-card" key={index}>
               <div className="sd-skeleton sd-skeleton-icon" />
               <div className="sd-skeleton sd-skeleton-value" />
               <div className="sd-skeleton sd-skeleton-text" />
@@ -652,9 +497,9 @@ function StudentDashboard() {
     );
   }
 
-  /* =======================================================
-     ERROR STATE
-  ======================================================= */
+  /* =========================
+     ERROR
+  ========================= */
 
   if (error) {
     return (
@@ -665,19 +510,18 @@ function StudentDashboard() {
           </div>
 
           <div className="sd-error-content">
-            <h2>
-              Unable to load your dashboard
-            </h2>
-
+            <h2>Unable to load your dashboard</h2>
             <p>
-              {error?.message ||
+              {error.message ||
                 "An unexpected error occurred while loading your attendance data."}
             </p>
-
             <button
               type="button"
               className="sd-button sd-button-primary"
-              onClick={handleRetry}
+              onClick={() => {
+                attendanceSubscription.retry();
+                disputesSubscription.retry();
+              }}
             >
               <RefreshCw size={16} />
               Try Again
@@ -690,9 +534,10 @@ function StudentDashboard() {
 
   return (
     <div className="sd-page">
-      {/* ===================================================
+
+      {/* ==================================================
           WELCOME
-      =================================================== */}
+      ================================================== */}
 
       <section className="sd-welcome-card">
         <div className="sd-welcome-decoration sd-welcome-decoration-one" />
@@ -713,23 +558,19 @@ function StudentDashboard() {
           </h1>
 
           <p className="sd-welcome-description">
-            Here is your latest attendance,
-            authentication and dispute overview.
+            Here is your latest attendance, authentication
+            and dispute overview.
           </p>
 
           <div className="sd-student-meta">
             <span>
               <IdCard size={15} />
-              {user?.studentId ||
-                "Student ID unavailable"}
+              {user?.studentId || "Student ID unavailable"}
             </span>
-
             <span>
               <BookOpen size={15} />
-              {user?.course ||
-                "Course unavailable"}
+              {user?.course || "Course unavailable"}
             </span>
-
             <span>
               <ShieldCheck size={15} />
               {user?.active === false
@@ -747,102 +588,66 @@ function StudentDashboard() {
             }}
           >
             <div className="sd-score-ring-inner">
-              <strong>
-                {attendanceRate}%
-              </strong>
-
-              <span>
-                Attendance
-              </span>
+              <strong>{attendanceRate}%</strong>
+              <span>Attendance</span>
             </div>
           </div>
-
           <p>
-            Based on {summary.knownTotal} valid
-            record
-            {summary.knownTotal === 1
-              ? ""
-              : "s"}
+            Based on {summary.knownTotal} valid record
+            {summary.knownTotal === 1 ? "" : "s"}
           </p>
         </div>
       </section>
 
-      {/* ===================================================
-          SUMMARY
-      =================================================== */}
+      {/* ==================================================
+          STATISTICS
+      ================================================== */}
 
       <section className="sd-stat-grid">
-        {statCards.map(
-          ({
-            label,
-            value,
-            helper,
-            icon: Icon,
-            tone,
-          }) => (
-            <article
-              className={`sd-stat-card sd-stat-${tone}`}
-              key={label}
-            >
-              <div className="sd-stat-top">
-                <div className="sd-stat-icon">
-                  <Icon size={19} />
-                </div>
-
-                <span className="sd-stat-label">
-                  {label}
-                </span>
+        {statCards.map(({ label, value, helper, icon: Icon, tone }) => (
+          <article
+            className={`sd-stat-card sd-stat-${tone}`}
+            key={label}
+          >
+            <div className="sd-stat-top">
+              <div className="sd-stat-icon">
+                <Icon size={19} />
               </div>
-
-              <strong className="sd-stat-value">
-                {value}
-              </strong>
-
-              <span className="sd-stat-helper">
-                {helper}
-              </span>
-            </article>
-          )
-        )}
+              <span className="sd-stat-label">{label}</span>
+            </div>
+            <strong className="sd-stat-value">{value}</strong>
+            <span className="sd-stat-helper">{helper}</span>
+          </article>
+        ))}
       </section>
 
-      {/* ===================================================
-          INSIGHT
-      =================================================== */}
+      {/* ==================================================
+          ATTENDANCE INSIGHT
+      ================================================== */}
 
-      <section
-        className={`sd-insight-card sd-insight-${insight.tone}`}
-      >
+      <section className={`sd-insight-card sd-insight-${insight.tone}`}>
         <div className="sd-insight-icon">
           <BarChart3 size={22} />
         </div>
-
         <div>
-          <strong>
-            {insight.title}
-          </strong>
-
-          <p>
-            {insight.message}
-          </p>
+          <strong>{insight.title}</strong>
+          <p>{insight.message}</p>
         </div>
       </section>
 
-      {/* ===================================================
-          TODAY AND WEEKLY CHART
-      =================================================== */}
+      {/* ==================================================
+          TODAY + WEEKLY ATTENDANCE
+      ================================================== */}
 
       <section className="sd-primary-grid">
+
         <article className="sd-card sd-today-card">
           <div className="sd-card-header">
             <div>
               <span className="sd-section-eyebrow">
                 Current status
               </span>
-
-              <h2>
-                Today&apos;s Attendance
-              </h2>
+              <h2>Today's Attendance</h2>
             </div>
 
             <div className="sd-card-header-icon">
@@ -857,32 +662,17 @@ function StudentDashboard() {
                   <span className="sd-detail-label">
                     Attendance status
                   </span>
-
-                  <span
-                    className={getStatusClass(
-                      todayAttendance.status
-                    )}
-                  >
-                    {formatLabel(
-                      todayAttendance.status
-                    )}
+                  <span className={getStatusClass(todayAttendance.status)}>
+                    {formatLabel(todayAttendance.status)}
                   </span>
                 </div>
 
                 <div className="sd-today-time">
                   <Clock3 size={18} />
-
                   <div>
-                    <span>
-                      Check-in time
-                    </span>
-
+                    <span>Check-in time</span>
                     <strong>
-                      {formatTime(
-                        getRecordDate(
-                          todayAttendance
-                        )
-                      )}
+                      {formatTime(getRecordDate(todayAttendance))}
                     </strong>
                   </div>
                 </div>
@@ -891,47 +681,28 @@ function StudentDashboard() {
               <div className="sd-detail-grid">
                 <div className="sd-detail-item">
                   <Fingerprint size={17} />
-
                   <div>
-                    <span>
-                      Authentication
-                    </span>
-
+                    <span>Authentication</span>
                     <strong>
-                      {todayAttendance.authMethod ||
-                        "N/A"}
+                      {todayAttendance.authMethod || "N/A"}
                     </strong>
                   </div>
                 </div>
 
                 <div className="sd-detail-item">
                   <Monitor size={17} />
-
                   <div>
-                    <span>
-                      Device
-                    </span>
-
-                    <strong>
-                      {todayAttendance.deviceName ||
-                        todayAttendance.deviceId ||
-                        "N/A"}
-                    </strong>
+                    <span>Device</span>
+                    <TerminalBadge record={todayAttendance} />
                   </div>
                 </div>
 
                 <div className="sd-detail-item">
                   <ShieldCheck size={17} />
-
                   <div>
-                    <span>
-                      Verification
-                    </span>
-
+                    <span>Verification</span>
                     <strong>
-                      {formatLabel(
-                        todayAttendance.verificationResult
-                      )}
+                      {formatLabel(todayAttendance.verificationResult)}
                     </strong>
                   </div>
                 </div>
@@ -941,35 +712,20 @@ function StudentDashboard() {
                 <button
                   type="button"
                   className="sd-button sd-button-secondary"
-                  onClick={() =>
-                    navigate(
-                      "/student/attendance"
-                    )
-                  }
+                  onClick={() => navigate("/student/attendance")}
                 >
-                  View Details
-                  <ArrowRight size={15} />
+                  View Details <ArrowRight size={15} />
                 </button>
 
-                {[
-                  "absent",
-                  "late",
-                ].includes(
-                  normalizeStatus(
-                    todayAttendance.status
-                  )
+                {["absent", "late"].includes(
+                  normalizeStatus(todayAttendance.status)
                 ) && (
                   <button
                     type="button"
                     className="sd-button sd-button-primary"
-                    onClick={() =>
-                      navigate(
-                        "/student/disputes"
-                      )
-                    }
+                    onClick={() => navigate("/student/disputes")}
                   >
-                    Submit Dispute
-                    <FileWarning size={15} />
+                    Submit Dispute <FileWarning size={15} />
                   </button>
                 )}
               </div>
@@ -979,27 +735,14 @@ function StudentDashboard() {
               <div className="sd-empty-icon">
                 <CalendarDays size={28} />
               </div>
-
-              <h3>
-                No attendance recorded today
-              </h3>
-
-              <p>
-                Your latest check-in will appear
-                here after it is recorded.
-              </p>
-
+              <h3>No attendance recorded today</h3>
+              <p>Your latest check-in will appear here after it is recorded.</p>
               <button
                 type="button"
                 className="sd-button sd-button-secondary"
-                onClick={() =>
-                  navigate(
-                    "/student/attendance"
-                  )
-                }
+                onClick={() => navigate("/student/attendance")}
               >
-                View Attendance History
-                <ArrowRight size={15} />
+                View Attendance History <ArrowRight size={15} />
               </button>
             </div>
           )}
@@ -1011,12 +754,8 @@ function StudentDashboard() {
               <span className="sd-section-eyebrow">
                 Last seven days
               </span>
-
-              <h2>
-                Weekly Attendance
-              </h2>
+              <h2>Weekly Attendance</h2>
             </div>
-
             <div className="sd-card-header-icon">
               <BarChart3 size={20} />
             </div>
@@ -1024,104 +763,63 @@ function StudentDashboard() {
 
           {hasWeeklyChartData ? (
             <div className="sd-chart-container">
-              <ResponsiveContainer
-                width="100%"
-                height={270}
-              >
+              <ResponsiveContainer width="100%" height={270}>
                 <BarChart
                   data={weeklyChartData}
-                  margin={{
-                    top: 12,
-                    right: 4,
-                    left: -24,
-                    bottom: 0,
-                  }}
+                  margin={{ top: 12, right: 4, left: -24, bottom: 0 }}
                 >
-                  <CartesianGrid
-                    stroke="#e8f1fa"
-                    vertical={false}
-                  />
-
+                  <CartesianGrid stroke="#e8f1fa" vertical={false} />
                   <XAxis
                     dataKey="day"
                     axisLine={false}
                     tickLine={false}
-                    tick={{
-                      fontSize: 12,
-                      fill: "#64748b",
-                    }}
+                    tick={{ fontSize: 12, fill: "#64748b" }}
                   />
-
                   <YAxis
                     allowDecimals={false}
                     axisLine={false}
                     tickLine={false}
-                    tick={{
-                      fontSize: 11,
-                      fill: "#94a3b8",
-                    }}
+                    tick={{ fontSize: 11, fill: "#94a3b8" }}
                   />
-
                   <Tooltip
-                    cursor={{
-                      fill:
-                        "rgba(86, 182, 255, 0.07)",
-                    }}
+                    cursor={{ fill: "rgba(86,182,255,0.07)" }}
                     contentStyle={{
                       borderRadius: 12,
-                      border:
-                        "1px solid #d8e9f8",
-                      boxShadow:
-                        "0 10px 28px rgba(37, 99, 235, 0.12)",
+                      border: "1px solid #d8e9f8",
+                      boxShadow: "0 10px 28px rgba(37,99,235,0.12)",
                       fontSize: 12,
                     }}
-                    labelFormatter={(
-                      label,
-                      payload
-                    ) =>
-                      payload?.[0]?.payload
-                        ?.dateLabel ||
-                      label
+                    labelFormatter={(label, payload) =>
+                      payload?.[0]?.payload?.dateLabel || label
                     }
-                    formatter={(
-                      value,
-                      name
-                    ) => [
+                    formatter={(value, name) => [
                       value,
                       formatLabel(name),
                     ]}
                   />
-
                   <Legend
                     iconType="circle"
-                    wrapperStyle={{
-                      fontSize: 11,
-                      paddingTop: 12,
-                    }}
+                    wrapperStyle={{ fontSize: 11, paddingTop: 12 }}
                     formatter={formatLabel}
                   />
-
                   <Bar
                     dataKey="present"
                     stackId="attendance"
                     fill="#22c55e"
                     radius={[5, 5, 0, 0]}
                   />
-
                   <Bar
                     dataKey="late"
                     stackId="attendance"
                     fill="#f59e0b"
                     radius={[5, 5, 0, 0]}
                   />
-
                   <Bar
                     dataKey="absent"
                     stackId="attendance"
                     fill="#ef4444"
                     radius={[5, 5, 0, 0]}
                   />
-
                   <Bar
                     dataKey="excused"
                     stackId="attendance"
@@ -1136,37 +834,27 @@ function StudentDashboard() {
               <div className="sd-empty-icon">
                 <BarChart3 size={28} />
               </div>
-
-              <h3>
-                No chart data available
-              </h3>
-
-              <p>
-                Attendance from the last seven
-                days will appear here.
-              </p>
+              <h3>No chart data available</h3>
+              <p>Attendance from the last seven days will appear here.</p>
             </div>
           )}
         </article>
       </section>
 
-      {/* ===================================================
-          DISPUTE, AUTHENTICATION AND QUICK ACTIONS
-      =================================================== */}
+      {/* ==================================================
+          DISPUTE + AUTHENTICATION + QUICK ACTIONS
+      ================================================== */}
 
       <section className="sd-secondary-grid">
+
         <article className="sd-card sd-dispute-card">
           <div className="sd-card-header">
             <div>
               <span className="sd-section-eyebrow">
                 Latest request
               </span>
-
-              <h2>
-                Dispute Update
-              </h2>
+              <h2>Dispute Update</h2>
             </div>
-
             <div className="sd-card-header-icon">
               <FileWarning size={20} />
             </div>
@@ -1179,71 +867,38 @@ function StudentDashboard() {
                   <span className="sd-detail-label">
                     Current status
                   </span>
-
-                  <span
-                    className={getStatusClass(
-                      latestDispute.status
-                    )}
-                  >
-                    {formatLabel(
-                      latestDispute.status
-                    )}
+                  <span className={getStatusClass(latestDispute.status)}>
+                    {formatLabel(latestDispute.status)}
                   </span>
                 </div>
-
                 <span className="sd-dispute-date">
-                  Submitted{" "}
-                  {formatDate(
-                    latestDispute.submittedAt
-                  )}
+                  Submitted {formatDate(latestDispute.submittedAt)}
                 </span>
               </div>
 
               <div className="sd-dispute-details">
                 <div>
-                  <span>
-                    Reason
-                  </span>
-
+                  <span>Reason</span>
+                  <strong>{latestDispute.reason || "N/A"}</strong>
+                </div>
+                <div>
+                  <span>Original status</span>
                   <strong>
-                    {latestDispute.reason ||
-                      "N/A"}
+                    {formatLabel(latestDispute.originalStatus)}
                   </strong>
                 </div>
-
                 <div>
-                  <span>
-                    Original status
-                  </span>
-
+                  <span>Requested status</span>
                   <strong>
-                    {formatLabel(
-                      latestDispute.originalStatus
-                    )}
-                  </strong>
-                </div>
-
-                <div>
-                  <span>
-                    Requested status
-                  </span>
-
-                  <strong>
-                    {formatLabel(
-                      latestDispute.requestedStatus
-                    )}
+                    {formatLabel(latestDispute.requestedStatus)}
                   </strong>
                 </div>
               </div>
 
               <div className="sd-admin-response">
                 <ShieldCheck size={17} />
-
                 <div>
-                  <span>
-                    Administrator response
-                  </span>
-
+                  <span>Administrator response</span>
                   <p>
                     {latestDispute.adminComment ||
                       "No administrator response has been provided yet."}
@@ -1255,27 +910,16 @@ function StudentDashboard() {
                 <button
                   type="button"
                   className="sd-button sd-button-secondary"
-                  onClick={() =>
-                    navigate(
-                      "/student/disputes"
-                    )
-                  }
+                  onClick={() => navigate("/student/disputes")}
                 >
-                  View My Disputes
-                  <ArrowRight size={15} />
+                  View My Disputes <ArrowRight size={15} />
                 </button>
-
                 <button
                   type="button"
                   className="sd-button sd-button-primary"
-                  onClick={() =>
-                    navigate(
-                      "/student/disputes"
-                    )
-                  }
+                  onClick={() => navigate("/student/disputes")}
                 >
-                  New Dispute
-                  <FileWarning size={15} />
+                  New Dispute <FileWarning size={15} />
                 </button>
               </div>
             </>
@@ -1284,27 +928,16 @@ function StudentDashboard() {
               <div className="sd-empty-icon">
                 <FileWarning size={26} />
               </div>
-
-              <h3>
-                No disputes submitted
-              </h3>
-
+              <h3>No disputes submitted</h3>
               <p>
-                Submit a dispute when an
-                attendance record is incorrect.
+                Submit a dispute when an attendance record is incorrect.
               </p>
-
               <button
                 type="button"
                 className="sd-button sd-button-primary"
-                onClick={() =>
-                  navigate(
-                    "/student/disputes"
-                  )
-                }
+                onClick={() => navigate("/student/disputes")}
               >
-                Submit a Dispute
-                <ArrowRight size={15} />
+                Submit a Dispute <ArrowRight size={15} />
               </button>
             </div>
           )}
@@ -1316,12 +949,8 @@ function StudentDashboard() {
               <span className="sd-section-eyebrow">
                 Latest verification
               </span>
-
-              <h2>
-                Authentication Overview
-              </h2>
+              <h2>Authentication Overview</h2>
             </div>
-
             <div className="sd-card-header-icon">
               <Fingerprint size={20} />
             </div>
@@ -1333,15 +962,10 @@ function StudentDashboard() {
                 <div className="sd-auth-row-icon">
                   <Fingerprint size={17} />
                 </div>
-
                 <div>
-                  <span>
-                    Last method
-                  </span>
-
+                  <span>Last method</span>
                   <strong>
-                    {latestAttendance.authMethod ||
-                      "N/A"}
+                    {latestAttendance.authMethod || "N/A"}
                   </strong>
                 </div>
               </div>
@@ -1350,17 +974,9 @@ function StudentDashboard() {
                 <div className="sd-auth-row-icon">
                   <Monitor size={17} />
                 </div>
-
                 <div>
-                  <span>
-                    Device
-                  </span>
-
-                  <strong>
-                    {latestAttendance.deviceName ||
-                      latestAttendance.deviceId ||
-                      "N/A"}
-                  </strong>
+                  <span>Device</span>
+                  <TerminalBadge record={latestAttendance} />
                 </div>
               </div>
 
@@ -1368,16 +984,10 @@ function StudentDashboard() {
                 <div className="sd-auth-row-icon">
                   <ShieldCheck size={17} />
                 </div>
-
                 <div>
-                  <span>
-                    Verification
-                  </span>
-
+                  <span>Verification</span>
                   <strong>
-                    {formatLabel(
-                      latestAttendance.verificationResult
-                    )}
+                    {formatLabel(latestAttendance.verificationResult)}
                   </strong>
                 </div>
               </div>
@@ -1386,24 +996,11 @@ function StudentDashboard() {
                 <div className="sd-auth-row-icon">
                   <Clock3 size={17} />
                 </div>
-
                 <div>
-                  <span>
-                    Last used
-                  </span>
-
+                  <span>Last used</span>
                   <strong>
-                    {formatDate(
-                      getRecordDate(
-                        latestAttendance
-                      )
-                    )}{" "}
-                    ·{" "}
-                    {formatTime(
-                      getRecordDate(
-                        latestAttendance
-                      )
-                    )}
+                    {formatDate(getRecordDate(latestAttendance))} ·{" "}
+                    {formatTime(getRecordDate(latestAttendance))}
                   </strong>
                 </div>
               </div>
@@ -1413,14 +1010,9 @@ function StudentDashboard() {
               <div className="sd-empty-icon">
                 <Fingerprint size={26} />
               </div>
-
-              <h3>
-                No authentication data
-              </h3>
-
+              <h3>No authentication data</h3>
               <p>
-                Your latest biometric check-in
-                information will appear here.
+                Your latest biometric check-in information will appear here.
               </p>
             </div>
           )}
@@ -1429,123 +1021,60 @@ function StudentDashboard() {
         <article className="sd-card sd-actions-card">
           <div className="sd-card-header">
             <div>
-              <span className="sd-section-eyebrow">
-                Shortcuts
-              </span>
-
-              <h2>
-                Quick Actions
-              </h2>
+              <span className="sd-section-eyebrow">Shortcuts</span>
+              <h2>Quick Actions</h2>
             </div>
           </div>
 
           <div className="sd-quick-actions">
-            <button
-              type="button"
-              onClick={() =>
-                navigate(
-                  "/student/attendance"
-                )
-              }
-            >
-              <span className="sd-action-icon">
-                <ClipboardList size={18} />
-              </span>
-
-              <span>
-                <strong>
-                  My Attendance
-                </strong>
-
-                <small>
-                  View all records
-                </small>
-              </span>
-
-              <ArrowRight size={15} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                navigate(
-                  "/student/disputes"
-                )
-              }
-            >
-              <span className="sd-action-icon">
-                <FileWarning size={18} />
-              </span>
-
-              <span>
-                <strong>
-                  My Disputes
-                </strong>
-
-                <small>
-                  Submit or review
-                </small>
-              </span>
-
-              <ArrowRight size={15} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                navigate(
-                  "/student/analytics"
-                )
-              }
-            >
-              <span className="sd-action-icon">
-                <BarChart3 size={18} />
-              </span>
-
-              <span>
-                <strong>
-                  Analytics
-                </strong>
-
-                <small>
-                  Check performance
-                </small>
-              </span>
-
-              <ArrowRight size={15} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                navigate(
-                  "/student/profile"
-                )
-              }
-            >
-              <span className="sd-action-icon">
-                <UserRound size={18} />
-              </span>
-
-              <span>
-                <strong>
-                  My Profile
-                </strong>
-
-                <small>
-                  Account information
-                </small>
-              </span>
-
-              <ArrowRight size={15} />
-            </button>
+            {[
+              {
+                label: "My Attendance",
+                description: "View all records",
+                path: "/student/attendance",
+                icon: ClipboardList,
+              },
+              {
+                label: "My Disputes",
+                description: "Submit or review",
+                path: "/student/disputes",
+                icon: FileWarning,
+              },
+              {
+                label: "Analytics",
+                description: "Check performance",
+                path: "/student/analytics",
+                icon: BarChart3,
+              },
+              {
+                label: "My Profile",
+                description: "Account information",
+                path: "/student/profile",
+                icon: UserRound,
+              },
+            ].map(({ label, description, path, icon: Icon }) => (
+              <button
+                type="button"
+                key={path}
+                onClick={() => navigate(path)}
+              >
+                <span className="sd-action-icon">
+                  <Icon size={18} />
+                </span>
+                <span>
+                  <strong>{label}</strong>
+                  <small>{description}</small>
+                </span>
+                <ArrowRight size={15} />
+              </button>
+            ))}
           </div>
         </article>
       </section>
 
-      {/* ===================================================
+      {/* ==================================================
           RECENT ATTENDANCE
-      =================================================== */}
+      ================================================== */}
 
       <section className="sd-card sd-recent-card">
         <div className="sd-card-header sd-table-header">
@@ -1553,27 +1082,19 @@ function StudentDashboard() {
             <span className="sd-section-eyebrow">
               Latest records
             </span>
-
-            <h2>
-              Recent Attendance
-            </h2>
+            <h2>Recent Attendance</h2>
           </div>
 
           <button
             type="button"
             className="sd-button sd-button-secondary"
-            onClick={() =>
-              navigate(
-                "/student/attendance"
-              )
-            }
+            onClick={() => navigate("/student/attendance")}
           >
-            View All Attendance
-            <ArrowRight size={15} />
+            View All Attendance <ArrowRight size={15} />
           </button>
         </div>
 
-        {recentAttendance.length > 0 ? (
+        {recentAttendance.length ? (
           <div className="sd-table-wrapper">
             <table className="sd-table">
               <thead>
@@ -1587,57 +1108,30 @@ function StudentDashboard() {
               </thead>
 
               <tbody>
-                {recentAttendance.map(
-                  (record) => {
-                    const recordDate =
-                      getRecordDate(record);
+                {recentAttendance.map((record) => {
+                  const date = getRecordDate(record);
 
-                    return (
-                      <tr key={record.id}>
-                        <td>
-                          {formatDate(
-                            recordDate
-                          )}
-                        </td>
-
-                        <td>
-                          {formatTime(
-                            recordDate
-                          )}
-                        </td>
-
-                        <td>
-                          <span
-                            className={getStatusClass(
-                              record.status
-                            )}
-                          >
-                            {formatLabel(
-                              record.status
-                            )}
-                          </span>
-                        </td>
-
-                        <td>
-                          <span className="sd-method-cell">
-                            <Fingerprint
-                              size={14}
-                            />
-
-                            {record.authMethod ||
-                              "N/A"}
-                          </span>
-                        </td>
-
-                        <td>
-                          {record.deviceName ||
-                            record.deviceId ||
-                            "N/A"}
-                        </td>
-                      </tr>
-                    );
-                  }
-                )}
+                  return (
+                    <tr key={record.id}>
+                      <td>{formatDate(date)}</td>
+                      <td>{formatTime(date)}</td>
+                      <td>
+                        <span className={getStatusClass(record.status)}>
+                          {formatLabel(record.status)}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="sd-method-cell">
+                          <Fingerprint size={14} />
+                          {record.authMethod || "N/A"}
+                        </span>
+                      </td>
+                      <td>
+                        <TerminalBadge record={record} />
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -1646,15 +1140,10 @@ function StudentDashboard() {
             <div className="sd-empty-icon">
               <ClipboardList size={28} />
             </div>
-
-            <h3>
-              No attendance records
-            </h3>
-
+            <h3>No attendance records</h3>
             <p>
-              Your attendance history will
-              appear here when records are
-              created.
+              Your attendance history will appear here when
+              records are created.
             </p>
           </div>
         )}
@@ -1662,5 +1151,3 @@ function StudentDashboard() {
     </div>
   );
 }
-
-export default StudentDashboard;

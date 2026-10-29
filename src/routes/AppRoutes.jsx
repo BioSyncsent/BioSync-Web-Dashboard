@@ -19,6 +19,7 @@ import AdminDevices from "../pages/admin/Devices";
 import AdminAnalytics from "../pages/admin/Analytics";
 import AdminUserManagement from "../pages/admin/UserManagement";
 import AdminAccountCenter from "../pages/admin/AccountCenter";
+import AuthenticationLogs from "../pages/admin/AuthenticationLogs";
 
 // Teacher pages.
 import TeacherDashboard from "../pages/teacher/Dashboard";
@@ -59,6 +60,7 @@ export default function AppRoutes() {
           <Route path="attendance" element={<AdminAttendance />} />
           <Route path="disputes" element={<AdminDisputes />} />
           <Route path="devices" element={<AdminDevices />} />
+          <Route path="authentication-logs" element={<AuthenticationLogs />} />
           <Route path="analytics" element={<AdminAnalytics />} />
           <Route path="users" element={<AdminUserManagement />} />
           <Route

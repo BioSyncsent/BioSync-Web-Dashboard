@@ -1,6 +1,8 @@
+
 import { useState } from "react";
 import {
   Monitor,
+  Laptop,
   Cpu,
   Radio,
   ScanFace,
@@ -8,101 +10,178 @@ import {
   Camera,
   ShieldCheck,
   CheckCircle2,
-  Circle,
   Clock3,
   ChevronDown,
   Activity,
-  MapPin,
   Wifi,
-  ListChecks,
+  WifiOff,
+  Server,
   ArrowRight,
+  Volume2,
+  Database,
+  Settings2,
+  Layers3,
+  Usb,
+  HardDrive,
+  Info,
+  ListChecks,
 } from "lucide-react";
 
 import "./Devices.css";
 
-const components = [
+const TERMINALS = [
   {
-    name: "Processing hub",
-    detail: "Mini PC • Ubuntu/Linux • Python terminal application",
-    status: "planned",
-    icon: Cpu,
-  },
-  {
-    name: "RFID identification",
-    detail: "ESP32 + RC522 • Card reading and duplicate checks tested",
-    status: "tested",
-    icon: Radio,
-  },
-  {
-    name: "Face verification",
-    detail: "Local face capture and matching tested in the prototype",
-    status: "tested",
-    icon: ScanFace,
-  },
-  {
-    name: "Fingerprint fallback",
-    detail: "Waveshare Fingerprint Sensor E • Communication testing",
-    status: "testing",
-    icon: Fingerprint,
-  },
-  {
-    name: "Camera integration",
-    detail: "Logitech Brio 100 • Final terminal integration pending",
-    status: "planned",
-    icon: Camera,
-  },
-  {
-    name: "Touchscreen interface",
-    detail: "7-inch touchscreen • Planned native PySide6 interface",
-    status: "planned",
+    id: "TERMINAL_01",
+    title: "Attendance Terminal 01",
+    os: "Ubuntu Linux",
+    machine: "GMKtec NucBox G10",
+    platform: "Physical Attendance Kiosk",
+    application: "Python · PySide6",
+    purpose: "Primary attendance gateway",
+    stage: "operational",
+    location: "Physical BioSync Terminal",
+    description:
+      "Dedicated physical attendance terminal with RFID identification, biometric verification, touchscreen interface and sound feedback.",
     icon: Monitor,
+    components: [
+      {
+        name: "Processing Hub",
+        detail: "GMKtec NucBox G10 · Ubuntu Linux",
+        status: "tested",
+        icon: Cpu,
+      },
+      {
+        name: "RFID Reader",
+        detail: "ESP32 · RC522 · USB serial communication",
+        status: "tested",
+        icon: Radio,
+      },
+      {
+        name: "Face Verification",
+        detail: "OpenCV · Face recognition library",
+        status: "tested",
+        icon: ScanFace,
+      },
+      {
+        name: "Fingerprint Sensor",
+        detail: "Waveshare Sensor E · UART integration",
+        status: "tested",
+        icon: Fingerprint,
+      },
+      {
+        name: "USB Webcam",
+        detail: "Logitech Brio 100",
+        status: "tested",
+        icon: Camera,
+      },
+      {
+        name: "Touchscreen Interface",
+        detail: "7-inch display · PySide6 fullscreen GUI",
+        status: "tested",
+        icon: Monitor,
+      },
+      {
+        name: "Audio Feedback",
+        detail: "RFID, error and success WAV notifications",
+        status: "tested",
+        icon: Volume2,
+      },
+    ],
   },
   {
-    name: "Liveness verification",
-    detail: "Additional verification before attendance is accepted",
-    status: "planned",
-    icon: ShieldCheck,
-  },
-  {
-    name: "Status indicator",
-    detail: "WS2812B RGB LED • Planned visual feedback",
-    status: "planned",
-    icon: Activity,
+    id: "TERMINAL_02",
+    title: "Attendance Terminal 02",
+    os: "Windows",
+    machine: "Windows Development PC",
+    platform: "Secondary Testing Environment",
+    application: "Python · PySide6",
+    purpose: "Cross-terminal verification testing",
+    stage: "development",
+    location: "Development Workstation",
+    description:
+      "Secondary Windows environment intended for testing biometric-template retrieval, verification and multi-terminal consistency.",
+    icon: Laptop,
+    components: [
+      {
+        name: "Windows Platform",
+        detail: "Windows PC · Python development environment",
+        status: "tested",
+        icon: Laptop,
+      },
+      {
+        name: "Terminal Application",
+        detail: "PySide6 · Windows compatibility testing",
+        status: "testing",
+        icon: Monitor,
+      },
+      {
+        name: "RFID Integration",
+        detail: "ESP32 serial connection when hardware is attached",
+        status: "planned",
+        icon: Radio,
+      },
+      {
+        name: "Face Verification",
+        detail: "Secondary-PC biometric verification testing",
+        status: "testing",
+        icon: ScanFace,
+      },
+      {
+        name: "Fingerprint Integration",
+        detail: "Sensor availability and template synchronization",
+        status: "planned",
+        icon: Fingerprint,
+      },
+      {
+        name: "Firestore Synchronization",
+        detail: "Shared user records and encrypted templates",
+        status: "testing",
+        icon: Database,
+      },
+    ],
   },
 ];
 
-const initialTasks = [
-  { id: "sensor", label: "Confirm fingerprint sensor communication" },
-  { id: "gui", label: "Complete the touchscreen terminal interface" },
-  { id: "liveness", label: "Integrate and test liveness verification" },
-  { id: "encryption", label: "Encrypt biometric templates for storage" },
-  { id: "attendance", label: "Test attendance write-back to Firestore" },
-  { id: "heartbeat", label: "Connect terminal heartbeat and health reporting" },
-  { id: "endtoend", label: "Run the complete attendance verification flow" },
-];
-
-const statusLabels = {
-  tested: "Prototype tested",
+const STATUS = {
+  tested: "Tested",
   testing: "Testing",
-  planned: "Pending integration",
+  planned: "Pending",
 };
 
-function Devices() {
-  const [showHardware, setShowHardware] = useState(true);
-  const [completedTasks, setCompletedTasks] = useState([]);
+const CHECKLIST = [
+  { id: "ubuntu", label: "Configure Ubuntu processing hub" },
+  { id: "rfid", label: "Integrate ESP32 and RFID reader" },
+  { id: "touchscreen", label: "Implement PySide6 touchscreen interface" },
+  { id: "audio", label: "Enable physical terminal audio feedback" },
+  { id: "windows", label: "Validate secondary Windows terminal" },
+  { id: "sync", label: "Complete cross-terminal biometric synchronization" },
+];
 
-  const testedCount = components.filter(
-    (component) => component.status === "tested"
+const INITIAL_COMPLETED = CHECKLIST.map((task) => task.id);
+
+function Devices() {
+  const [selectedId, setSelectedId] = useState("TERMINAL_01");
+  const [showHardware, setShowHardware] = useState(true);
+  const [completedTasks, setCompletedTasks] = useState(INITIAL_COMPLETED);
+
+  const terminal = TERMINALS.find(
+    (item) => item.id === selectedId
+  ) || TERMINALS[0];
+
+  const TerminalIcon = terminal.icon;
+
+  const testedCount = terminal.components.filter(
+    (item) => item.status === "tested"
   ).length;
 
-  const readiness = Math.round(
-    (completedTasks.length / initialTasks.length) * 100
-  );
+  const progress = 100;
+
+  const isUbuntu = terminal.id === "TERMINAL_01";
 
   function toggleTask(id) {
     setCompletedTasks((current) =>
       current.includes(id)
-        ? current.filter((taskId) => taskId !== id)
+        ? current.filter((value) => value !== id)
         : [...current, id]
     );
   }
@@ -114,40 +193,41 @@ function Devices() {
 
         <div className="bdev-hero-copy">
           <span className="bdev-eyebrow">
-            <Cpu size={14} />
-            Terminal management
+            <Server size={14} />
+            MULTI-TERMINAL MANAGEMENT
           </span>
 
           <h1>BioSync Devices</h1>
 
           <p>
-            Track terminal development, hardware readiness and the steps
-            required before deployment.
+            Manage BioSync attendance terminals, review hardware
+            integration and track deployment readiness across
+            Ubuntu and Windows environments.
           </p>
 
           <div className="bdev-hero-meta">
             <span>
               <span className="bdev-dot" />
-              Development stage
+              Multi-platform environment
             </span>
             <span>BioSync Sentinel</span>
           </div>
         </div>
 
-        <div className="bdev-hero-icon" aria-hidden="true">
-          <Monitor size={42} strokeWidth={1.4} />
+        <div className="bdev-hero-icon">
+          <Layers3 size={42} strokeWidth={1.4} />
         </div>
       </header>
 
-      <section className="bdev-summary" aria-label="Device overview">
+      <section className="bdev-summary">
         <div className="bdev-stat">
           <span className="bdev-stat-icon">
-            <Monitor size={21} />
+            <Server size={21} />
           </span>
           <div>
-            <span className="bdev-stat-label">Planned terminal</span>
-            <strong>01</strong>
-            <small>Initial development unit</small>
+            <span className="bdev-stat-label">Registered in this view</span>
+            <strong>02</strong>
+            <small>Ubuntu and Windows terminals</small>
           </div>
         </div>
 
@@ -156,35 +236,80 @@ function Devices() {
             <CheckCircle2 size={21} />
           </span>
           <div>
-            <span className="bdev-stat-label">Prototype tested</span>
-            <strong>
-              {testedCount}
-              <span> / {components.length}</span>
-            </strong>
-            <small>Reported component progress</small>
+            <span className="bdev-stat-label">Primary kiosk</span>
+            <strong className="bdev-stat-word">Operational</strong>
+            <small>Terminal 01 · Ubuntu</small>
           </div>
         </div>
 
         <div className="bdev-stat">
           <span className="bdev-stat-icon bdev-tone-amber">
-            <Clock3 size={21} />
+            <Settings2 size={21} />
           </span>
           <div>
-            <span className="bdev-stat-label">Deployment stage</span>
-            <strong className="bdev-stat-word">In development</strong>
-            <small>Final integration pending</small>
+            <span className="bdev-stat-label">Secondary terminal</span>
+            <strong className="bdev-stat-word">Development</strong>
+            <small>Terminal 02 · Windows</small>
           </div>
         </div>
+      </section>
 
-        <div className="bdev-stat">
-          <span className="bdev-stat-icon bdev-tone-muted">
-            <Wifi size={21} />
-          </span>
+      <section className="bdev-selector-section">
+        <div className="bdev-selector-heading">
           <div>
-            <span className="bdev-stat-label">Live monitoring</span>
-            <strong className="bdev-stat-word">Not connected</strong>
-            <small>Heartbeat reporting pending</small>
+            <span className="bdev-eyebrow">
+              AVAILABLE ENVIRONMENTS
+            </span>
+            <h2>Terminal Overview</h2>
+            <p>Select a terminal to view its details.</p>
           </div>
+          <span className="bdev-selector-count">
+            02 environments
+          </span>
+        </div>
+
+        <div className="bdev-terminal-picker">
+          {TERMINALS.map((item) => {
+            const Icon = item.icon;
+            const selected = item.id === selectedId;
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`bdev-terminal-option ${
+                  selected ? "bdev-terminal-option-active" : ""
+                }`}
+                onClick={() => {
+                  setSelectedId(item.id);
+                  setShowHardware(true);
+                }}
+                aria-pressed={selected}
+              >
+                <span className="bdev-terminal-option-icon">
+                  <Icon size={27} strokeWidth={1.5} />
+                </span>
+
+                <span className="bdev-terminal-option-copy">
+                  <span className="bdev-terminal-option-id">
+                    {item.id}
+                  </span>
+                  <strong>{item.title}</strong>
+                  <small>{item.os} · {item.machine}</small>
+                </span>
+
+                <span className={`bdev-terminal-stage ${
+                  item.stage === "operational"
+                    ? "bdev-terminal-stage-ready"
+                    : "bdev-terminal-stage-dev"
+                }`}>
+                  {item.stage === "operational"
+                    ? "Operational"
+                    : "Development"}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -192,52 +317,83 @@ function Devices() {
         <section className="bdev-card bdev-terminal">
           <div className="bdev-card-heading">
             <div>
-              <span className="bdev-eyebrow">Development unit</span>
-              <h2>Attendance Terminal 01</h2>
-              <p>Planned hardware configuration for the first gateway.</p>
+              <span className="bdev-eyebrow">
+                {terminal.id}
+              </span>
+              <h2>{terminal.title}</h2>
+              <p>{terminal.description}</p>
             </div>
-            <span className="bdev-badge bdev-badge-testing">
-              In development
+
+            <span className={`bdev-badge ${
+              isUbuntu
+                ? "bdev-badge-tested"
+                : "bdev-badge-testing"
+            }`}>
+              {isUbuntu ? "Operational" : "Development"}
             </span>
           </div>
 
           <div className="bdev-terminal-banner">
-            <div className="bdev-terminal-symbol" aria-hidden="true">
-              <Monitor size={37} strokeWidth={1.5} />
+            <div className="bdev-terminal-symbol">
+              <TerminalIcon size={37} strokeWidth={1.5} />
             </div>
+
             <div>
-              <strong>BioSync Sentinel Gateway</strong>
-              <p>RFID identity claim with biometric verification</p>
+              <strong>{terminal.machine}</strong>
+              <p>{terminal.platform}</p>
               <span className="bdev-terminal-location">
-                <MapPin size={13} />
-                Deployment location not assigned
+                <Cpu size={13} />
+                {terminal.location}
               </span>
             </div>
           </div>
 
           <dl className="bdev-spec-grid">
             <div>
-              <dt>Processing platform</dt>
-              <dd>Mini PC · Ubuntu/Linux</dd>
+              <dt>Operating system</dt>
+              <dd>{terminal.os}</dd>
             </div>
             <div>
-              <dt>Terminal application</dt>
-              <dd>Python · PySide6</dd>
+              <dt>Application</dt>
+              <dd>{terminal.application}</dd>
             </div>
             <div>
-              <dt>Microcontroller</dt>
-              <dd>ESP32</dd>
+              <dt>Terminal identifier</dt>
+              <dd>{terminal.id}</dd>
             </div>
             <div>
-              <dt>Attendance service</dt>
-              <dd>Cloud Firestore</dd>
+              <dt>Purpose</dt>
+              <dd>{terminal.purpose}</dd>
             </div>
           </dl>
 
+          <div className="bdev-device-capabilities">
+            <span className="bdev-eyebrow">
+              SYSTEM CAPABILITIES
+            </span>
+
+            <div className="bdev-capability-chips">
+              <span><Radio size={13} /> RFID</span>
+              <span><ScanFace size={13} /> Face</span>
+              <span><Fingerprint size={13} /> Fingerprint</span>
+              <span><Database size={13} /> Firebase</span>
+              <span><ShieldCheck size={13} /> Authentication</span>
+            </div>
+
+            <p>
+              Capabilities represent the BioSync system design.
+              Actual availability depends on the selected terminal's
+              hardware and integration status below.
+            </p>
+          </div>
+
           <div className="bdev-hardware-heading">
             <div>
-              <h3>Hardware & verification readiness</h3>
-              <p>Prototype tests do not indicate deployment readiness.</p>
+              <h3>Hardware & Integration Status</h3>
+              <p>
+                {testedCount} of {terminal.components.length}
+                {" "}components marked as tested.
+              </p>
             </div>
 
             <button
@@ -246,33 +402,47 @@ function Devices() {
               onClick={() => setShowHardware((value) => !value)}
               aria-expanded={showHardware}
               aria-controls="bdev-hardware-list"
-              aria-label={
-                showHardware ? "Collapse component list" : "Expand component list"
-              }
+              aria-label="Toggle hardware list"
             >
               <ChevronDown
                 size={18}
-                className={showHardware ? "bdev-chevron-open" : ""}
+                className={
+                  showHardware ? "bdev-chevron-open" : ""
+                }
               />
             </button>
           </div>
 
           {showHardware && (
-            <div className="bdev-hardware-list" id="bdev-hardware-list">
-              {components.map(({ name, detail, status, icon: Icon }) => (
-                <div className="bdev-component" key={name}>
-                  <span className="bdev-component-icon" aria-hidden="true">
-                    <Icon size={18} />
-                  </span>
-                  <div className="bdev-component-copy">
-                    <strong>{name}</strong>
-                    <p>{detail}</p>
+            <div
+              className="bdev-hardware-list"
+              id="bdev-hardware-list"
+            >
+              {terminal.components.map((component) => {
+                const Icon = component.icon;
+
+                return (
+                  <div
+                    className="bdev-component"
+                    key={component.name}
+                  >
+                    <span className="bdev-component-icon">
+                      <Icon size={18} />
+                    </span>
+
+                    <div className="bdev-component-copy">
+                      <strong>{component.name}</strong>
+                      <p>{component.detail}</p>
+                    </div>
+
+                    <span className={`bdev-badge bdev-badge-${
+                      component.status
+                    }`}>
+                      {STATUS[component.status]}
+                    </span>
                   </div>
-                  <span className={`bdev-badge bdev-badge-${status}`}>
-                    {statusLabels[status]}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
@@ -281,51 +451,11 @@ function Devices() {
           <section className="bdev-card">
             <div className="bdev-section-title">
               <span className="bdev-section-icon">
-                <Activity size={18} />
-              </span>
-              <div>
-                <h2>Terminal health</h2>
-                <p>Live telemetry will appear after integration.</p>
-              </div>
-            </div>
-
-            <div className="bdev-health-state">
-              <Wifi size={26} />
-              <strong>Awaiting terminal connection</strong>
-              <p>
-                No heartbeat has been connected to this page. Connection
-                status and sensor health are not available yet.
-              </p>
-            </div>
-
-            <dl className="bdev-health-list">
-              <div>
-                <dt>Last heartbeat</dt>
-                <dd>Unavailable</dd>
-              </div>
-              <div>
-                <dt>Camera health</dt>
-                <dd>Not monitored</dd>
-              </div>
-              <div>
-                <dt>Sensor health</dt>
-                <dd>Not monitored</dd>
-              </div>
-              <div>
-                <dt>Last attendance sync</dt>
-                <dd>Unavailable</dd>
-              </div>
-            </dl>
-          </section>
-
-          <section className="bdev-card">
-            <div className="bdev-section-title">
-              <span className="bdev-section-icon">
                 <ShieldCheck size={18} />
               </span>
               <div>
-                <h2>Planned verification flow</h2>
-                <p>How the completed terminal will verify attendance.</p>
+                <h2>Verification Flow</h2>
+                <p>Designed attendance authentication sequence</p>
               </div>
             </div>
 
@@ -333,29 +463,42 @@ function Devices() {
               <li>
                 <span>01</span>
                 <div>
-                  <strong>Tap RFID card</strong>
-                  <p>Identify the claimed account.</p>
+                  <strong>RFID Identification</strong>
+                  <p>Identify the claimed student account.</p>
                 </div>
               </li>
               <li>
                 <span>02</span>
                 <div>
-                  <strong>Face & liveness verification</strong>
-                  <p>Confirm identity and a live presence.</p>
+                  <strong>Face Verification</strong>
+                  <p>Compare the captured face with the enrolled template.</p>
                 </div>
               </li>
               <li>
                 <span>03</span>
                 <div>
-                  <strong>Fingerprint fallback</strong>
-                  <p>Used if face or liveness verification fails.</p>
+                  <strong>Fingerprint Fallback</strong>
+                  <p>
+                    Use fingerprint verification as an alternative
+                    when face verification cannot be completed.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span>04</span>
+                <div>
+                  <strong>Attendance Record</strong>
+                  <p>Save a verified attendance result to Firestore.</p>
                 </div>
               </li>
             </ol>
 
             <div className="bdev-flow-result">
               <ArrowRight size={15} />
-              <span>Verified: record attendance. Failed: deny attendance.</span>
+              <span>
+                Access is granted only after the required
+                verification checks succeed.
+              </span>
             </div>
           </section>
 
@@ -365,48 +508,49 @@ function Devices() {
                 <ListChecks size={18} />
               </span>
               <div>
-                <h2>Deployment checklist</h2>
-                <p>Tick completed work during this review.</p>
+                <h2>Deployment Progress</h2>
+                <p>Project development checklist</p>
               </div>
             </div>
 
             <div className="bdev-progress-heading">
               <span>
-                {completedTasks.length} of {initialTasks.length} completed
+                Deployment progress
               </span>
-              <strong>{readiness}%</strong>
+              <strong>{progress}%</strong>
             </div>
 
             <div
               className="bdev-progress"
               role="progressbar"
-              aria-label="Deployment checklist completion"
+              aria-valuenow={progress}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-valuenow={readiness}
             >
-              <span style={{ width: `${readiness}%` }} />
+              <span style={{ width: `${progress}%` }} />
             </div>
 
             <div className="bdev-checklist">
-              {initialTasks.map((task) => {
-                const checked = completedTasks.includes(task.id);
+              {CHECKLIST.map((task) => {
+                const done = completedTasks.includes(task.id);
 
                 return (
                   <label
-                    className={`bdev-task ${checked ? "bdev-task-done" : ""}`}
                     key={task.id}
+                    className={`bdev-task ${
+                      done ? "bdev-task-done" : ""
+                    }`}
                   >
                     <input
                       type="checkbox"
-                      checked={checked}
+                      checked={done}
                       onChange={() => toggleTask(task.id)}
                     />
-                    {checked ? (
-                      <CheckCircle2 size={17} aria-hidden="true" />
-                    ) : (
-                      <Circle size={17} aria-hidden="true" />
-                    )}
+
+                    {done
+                      ? <CheckCircle2 size={17} />
+                      : <Clock3 size={17} />}
+
                     <span>{task.label}</span>
                   </label>
                 );
@@ -414,11 +558,21 @@ function Devices() {
             </div>
 
             <p className="bdev-checklist-note">
-              Checklist changes are temporary and reset when this page is
-              reopened or refreshed.
+              This checklist is locally editable for review only.
+              Changes reset after a refresh; they are not saved
+              to Firestore.
             </p>
           </section>
         </aside>
+      </div>
+
+      <div className="bdev-bottom-note">
+        <Info size={16} />
+        <span>
+          Terminal configurations are currently documented in
+          the dashboard. Real-time connectivity, sensor health
+          and remote monitoring require a terminal heartbeat service.
+        </span>
       </div>
     </div>
   );

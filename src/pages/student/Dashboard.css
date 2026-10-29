@@ -1389,3 +1389,78 @@
     animation: none !important;
   }
 }
+
+/* BioSync Student Dashboard - Terminal Badge */
+
+.sd-page .sd-terminal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border: 1px solid rgba(37, 186, 231, 0.3);
+  border-radius: 7px;
+  background: rgba(37, 186, 231, 0.08);
+  color: #25bae7;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.sd-page .sd-terminal-badge svg {
+  flex-shrink: 0;
+}
+
+/* =====================================================
+   BIOSYNC STUDENT DASHBOARD
+   TERMINAL BADGE — MATCHES ADMIN ATTENDANCE
+===================================================== */
+
+.sd-page .sd-terminal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 6px 10px;
+
+  border: 1px solid rgba(37, 186, 231, 0.3);
+  border-radius: 7px;
+
+  background: rgba(37, 186, 231, 0.08);
+  color: #25bae7;
+
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.sd-page .sd-terminal-badge svg {
+  flex-shrink: 0;
+}
+
+.sd-page .sd-terminal-unknown {
+  color: #7793a1;
+  font-size: 12px;
+}
+
+.sd-page .sd-detail-item,
+.sd-page .sd-auth-row {
+  min-width: 0;
+}
+
+.sd-page .sd-detail-item > div,
+.sd-page .sd-auth-row > div:last-child {
+  min-width: 0;
+}
+
+/* Prevent long terminal IDs from breaking smaller screens */
+
+@media (max-width: 600px) {
+  .sd-page .sd-terminal-badge {
+    padding: 5px 8px;
+    font-size: 10px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

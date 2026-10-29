@@ -380,10 +380,10 @@
   color: #82e7bb;
 }
 
-.bdev-page .bdev-badge-testing {
+.bdev-page .bdev-badge-tested {
   border-color: rgba(239, 188, 101, 0.26);
   background: rgba(239, 188, 101, 0.08);
-  color: #f1c779;
+  color:#82e7bb;
 }
 
 .bdev-page .bdev-badge-planned {
@@ -922,5 +922,274 @@
   .bdev-page .bdev-icon-button svg,
   .bdev-page .bdev-progress > span {
     transition: none;
+  }
+}
+
+
+/* =========================================================
+   BIOSYNC MULTI-TERMINAL MANAGEMENT
+   Terminal 01: Ubuntu
+   Terminal 02: Windows
+========================================================= */
+
+.bdev-page .bdev-selector-section {
+  margin: 22px 0;
+  padding: 22px;
+  border: 1px solid var(--bdev-border);
+  border-radius: 16px;
+  background: var(--bdev-bg);
+}
+
+.bdev-page .bdev-selector-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 17px;
+}
+
+.bdev-page .bdev-selector-heading h2 {
+  margin-top: 8px;
+  color: #edf7fb;
+  font-size: 20px;
+  letter-spacing: -0.5px;
+}
+
+.bdev-page .bdev-selector-heading p {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--bdev-muted);
+}
+
+.bdev-page .bdev-selector-count {
+  color: #91b6c6;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.bdev-page .bdev-terminal-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.bdev-page .bdev-terminal-option {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  gap: 15px;
+  padding: 20px;
+  text-align: left;
+  border: 1px solid rgba(140, 194, 212, 0.17);
+  border-radius: 13px;
+  background: #081d27;
+  color: #e8f5fb;
+  cursor: pointer;
+  transition:
+    border-color 180ms ease,
+    background 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.bdev-page .bdev-terminal-option:hover {
+  border-color: rgba(0, 221, 235, 0.45);
+  background: #0a2834;
+  transform: translateY(-2px);
+}
+
+.bdev-page .bdev-terminal-option:focus-visible {
+  outline: 2px solid #25bae7;
+  outline-offset: 3px;
+}
+
+.bdev-page .bdev-terminal-option-active {
+  border-color: #25bae7;
+  background: linear-gradient(
+    120deg,
+    rgba(19, 111, 141, 0.22),
+    rgba(7, 30, 41, 0.95)
+  );
+  box-shadow:
+    0 0 0 1px rgba(37, 186, 231, 0.15),
+    inset 3px 0 0 #25bae7;
+}
+
+.bdev-page .bdev-terminal-option-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 55px;
+  height: 55px;
+  border: 1px solid rgba(37, 186, 231, 0.2);
+  border-radius: 13px;
+  background: rgba(37, 186, 231, 0.07);
+  color: #25bae7;
+}
+
+.bdev-page .bdev-terminal-option-copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.bdev-page .bdev-terminal-option-id {
+  color: #25bae7;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1px;
+}
+
+.bdev-page .bdev-terminal-option-copy strong {
+  color: #f0f9fd;
+  font-size: 14px;
+}
+
+.bdev-page .bdev-terminal-option-copy small {
+  color: #94b4c2;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.bdev-page .bdev-terminal-stage {
+  flex-shrink: 0;
+  padding: 6px 9px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.bdev-page .bdev-terminal-stage-ready {
+  color: #76e1b3;
+  border: 1px solid rgba(82, 227, 170, 0.28);
+  background: rgba(82, 227, 170, 0.07);
+}
+
+.bdev-page .bdev-terminal-stage-dev {
+  color: #f1c779;
+  border: 1px solid rgba(239, 188, 101, 0.27);
+  background: rgba(239, 188, 101, 0.07);
+}
+
+/* Terminal capabilities */
+
+.bdev-page .bdev-device-capabilities {
+  margin-top: 18px;
+  padding: 17px;
+  border-radius: 11px;
+  border: 1px solid var(--bdev-line);
+  background: rgba(37, 186, 231, 0.025);
+}
+
+.bdev-page .bdev-capability-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 13px;
+}
+
+.bdev-page .bdev-capability-chips span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px;
+  border: 1px solid rgba(37, 186, 231, 0.19);
+  border-radius: 7px;
+  background: rgba(37, 186, 231, 0.055);
+  color: #b3e5f2;
+  font-size: 10px;
+}
+
+.bdev-page .bdev-device-capabilities > p {
+  margin-top: 12px;
+  color: #8eafbf;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+/* Bottom information strip */
+
+.bdev-page .bdev-bottom-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 15px 18px;
+  border: 1px solid rgba(37, 186, 231, 0.16);
+  border-radius: 10px;
+  background: rgba(37, 186, 231, 0.035);
+  color: #94b6c4;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.bdev-page .bdev-bottom-note svg {
+  flex-shrink: 0;
+  color: #25bae7;
+  margin-top: 1px;
+}
+
+/* Responsive */
+
+@media (max-width: 1050px) {
+  .bdev-page .bdev-terminal-option {
+    flex-wrap: wrap;
+  }
+
+  .bdev-page .bdev-terminal-stage {
+    margin-left: 70px;
+  }
+}
+
+@media (max-width: 700px) {
+  .bdev-page .bdev-selector-section {
+    padding: 16px;
+  }
+
+  .bdev-page .bdev-terminal-picker {
+    grid-template-columns: 1fr;
+  }
+
+  .bdev-page .bdev-terminal-option {
+    padding: 15px;
+  }
+
+  .bdev-page .bdev-terminal-stage {
+    margin-left: 0;
+  }
+
+  .bdev-page .bdev-selector-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bdev-page .bdev-terminal-option {
+    transition: none;
+  }
+
+  .bdev-page .bdev-terminal-option:hover {
+    transform: none;
+  }
+}
+/* BioSync Devices - Three summary cards */
+
+.bdev-page .bdev-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .bdev-page .bdev-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 550px) {
+  .bdev-page .bdev-summary {
+    grid-template-columns: 1fr;
   }
 }
