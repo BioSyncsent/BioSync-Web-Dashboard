@@ -2573,3 +2573,42 @@
     transition: none;
   }
 }
+/* Remove the blue frame around the landing page/background */
+.biosync-landing,
+.biosync-landing .lp-color-bends-background,
+.biosync-landing .lp-color-bends-background .color-bends,
+.biosync-landing .lp-color-bends-background canvas,
+.biosync-landing > main,
+.biosync-landing .lp-hero,
+.biosync-landing .lp-section {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Prevent decorative background overlays from drawing a frame */
+.biosync-landing::before,
+.biosync-landing::after,
+.biosync-landing .lp-color-bends-background::before,
+.biosync-landing .lp-color-bends-background::after,
+.biosync-landing .lp-color-bends-background .color-bends::before,
+.biosync-landing .lp-color-bends-background .color-bends::after {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Keep the animated background fitted to the screen */
+.biosync-landing .lp-color-bends-background {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+}
+
+.biosync-landing .lp-color-bends-background canvas {
+  display: block;
+}

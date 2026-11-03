@@ -9,7 +9,6 @@ import {
   Clock,
   Database,
   Download,
-  Edit3,
   Eye,
   FilePlus2,
   Filter,
@@ -37,7 +36,6 @@ import {
   restoreAllDeletedRecords,
   restoreAttendanceRecord,
   subscribeToAttendanceManagement,
-  updateAttendanceRecord,
 } from "../../services/attendanceService";
 import { exportToCSV, exportToPDF } from "../../utils/exportAttendance";
 import "./Attendance.css";
@@ -96,6 +94,7 @@ function titleCase(value) {
 
 function displayDate(value) {
   const date = asDate(value);
+
   return date
     ? date.toLocaleDateString("en-GB", {
         day: "2-digit",
@@ -107,6 +106,7 @@ function displayDate(value) {
 
 function displayTime(value) {
   const date = asDate(value);
+
   return date
     ? date.toLocaleTimeString("en-GB", {
         hour: "2-digit",
@@ -174,8 +174,8 @@ function Dialog({ title, children, onClose, busy = false }) {
   );
 }
 
+/* This form creates new manual records only. */
 function RecordForm({
-  record,
   students,
   studentsLoading,
   studentsError,
@@ -183,22 +183,25 @@ function RecordForm({
   onClose,
   onSave,
 }) {
-  const editing = Boolean(record);
   const [error, setError] = useState("");
 
-  const [form, setForm] = useState(() => ({
-    userId: record?.userId || "",
-    status: record?.status || "present",
-    date: inputDate(record?.timestamp || new Date()),
-    time: inputTime(record?.timestamp || new Date()),
-    notes: record?.notes || "",
-  }));
+  const [form, setForm] = useState(() => {
+    const now = new Date();
 
-  const change = (event) => {
+    return {
+      userId: "",
+      status: "present",
+      date: inputDate(now),
+      time: inputTime(now),
+      notes: "",
+    };
+  });
+
+  function change(event) {
     const { name, value } = event.target;
     setForm((previous) => ({ ...previous, [name]: value }));
     setError("");
-  };
+  }
 
   async function submit(event) {
     event.preventDefault();
@@ -209,10 +212,7 @@ function RecordForm({
       return;
     }
 
-    if (
-      !editing &&
-      !students.some((student) => student.userId === form.userId)
-    ) {
+    if (!students.some((student) => student.userId === form.userId)) {
       setError("This student is no longer available. Choose another student.");
       return;
     }
@@ -220,13 +220,10 @@ function RecordForm({
     const payload = {
       ...form,
       notes: form.notes.trim(),
-      // Preserve original authentication evidence when correcting a record.
-      authMethod: editing ? record.authMethod || "Manual" : "Manual",
-      deviceId: editing ? record.deviceId || "Admin Portal" : "Admin Portal",
-      verificationResult: editing
-        ? record.verificationResult || "manual"
-        : "manual",
-      source: editing ? record.source || "manual" : "manual",
+      authMethod: "Manual",
+      deviceId: "Admin Portal",
+      verificationResult: "manual",
+      source: "manual",
     };
 
     try {
@@ -238,55 +235,52 @@ function RecordForm({
 
   return (
     <Dialog
-      title={editing ? "Edit Attendance" : "Add Manual Attendance"}
+      title="Add Manual Attendance"
       onClose={onClose}
       busy={busy}
     >
       <form onSubmit={submit}>
         <div className="aa-dialog-body">
           <p className="aa-notice">
-            {editing
-              ? "Correct the attendance details. Original authentication information is preserved."
-              : "This entry will be recorded as Manual, with Admin Portal as its source device."}
+            This entry will be recorded as Manual, with Admin Portal as its
+            source device.
           </p>
 
-          {error && <p className="aa-error" role="alert">{error}</p>}
+          {error && (
+            <p className="aa-error" role="alert">
+              {error}
+            </p>
+          )}
 
           <div className="aa-form-grid">
             <label className="aa-span">
               Student
-              {editing ? (
-                <input
-                  value={`${record.studentName || "Student"} — ${record.studentId || record.userId}`}
-                  readOnly
-                />
-              ) : (
-                <select
-                  name="userId"
-                  value={form.userId}
-                  onChange={change}
-                  disabled={busy || studentsLoading || Boolean(studentsError)}
-                  required
-                >
-                  <option value="">
-                    {studentsLoading ? "Loading students…" : "Select a student"}
+              <select
+                name="userId"
+                value={form.userId}
+                onChange={change}
+                disabled={busy || studentsLoading || Boolean(studentsError)}
+                required
+              >
+                <option value="">
+                  {studentsLoading ? "Loading students…" : "Select a student"}
+                </option>
+
+                {students.map((student) => (
+                  <option key={student.userId} value={student.userId}>
+                    {student.studentName} — {student.studentId}
                   </option>
-                  {students.map((student) => (
-                    <option key={student.userId} value={student.userId}>
-                      {student.studentName} — {student.studentId}
-                    </option>
-                  ))}
-                </select>
-              )}
+                ))}
+              </select>
             </label>
 
-            {!editing && studentsError && (
+            {studentsError && (
               <p className="aa-error aa-span" role="alert">
                 Unable to load students: {studentsError}
               </p>
             )}
 
-            {!editing && !studentsLoading && !studentsError && !students.length && (
+            {!studentsLoading && !studentsError && !students.length && (
               <p className="aa-notice aa-span">
                 No active student accounts were found in the users collection.
               </p>
@@ -301,17 +295,16 @@ function RecordForm({
                 disabled={busy}
               >
                 {STATUSES.map((status) => (
-                  <option key={status} value={status}>{titleCase(status)}</option>
+                  <option key={status} value={status}>
+                    {titleCase(status)}
+                  </option>
                 ))}
               </select>
             </label>
 
             <label>
               Authentication
-              <input
-                value={editing ? record.authMethod || "Manual" : "Manual"}
-                readOnly
-              />
+              <input value="Manual" readOnly />
             </label>
 
             <label>
@@ -344,7 +337,7 @@ function RecordForm({
                 name="notes"
                 value={form.notes}
                 onChange={change}
-                placeholder="Explain why this record is being added or corrected."
+                placeholder="Explain why this manual record is being added."
                 rows={4}
                 maxLength={1000}
                 required
@@ -354,21 +347,27 @@ function RecordForm({
           </div>
 
           <small className="aa-muted">
-            Date and time use your browser’s timezone, following the existing attendance service.
+            Date and time use your browser’s timezone, following the existing
+            attendance service.
           </small>
         </div>
 
         <footer className="aa-dialog-footer">
-          <button type="button" onClick={onClose} disabled={busy}>Cancel</button>
+          <button type="button" onClick={onClose} disabled={busy}>
+            Cancel
+          </button>
+
           <button
             className="aa-primary"
             type="submit"
             disabled={
               busy ||
-              (!editing && (studentsLoading || Boolean(studentsError) || !students.length))
+              studentsLoading ||
+              Boolean(studentsError) ||
+              !students.length
             }
           >
-            {busy ? "Saving…" : editing ? "Save Changes" : "Add Record"}
+            {busy ? "Saving…" : "Add Record"}
           </button>
         </footer>
       </form>
@@ -389,10 +388,11 @@ function RestoreModal({ adminUser, canManage, onClose, onSuccess }) {
     try {
       setLoadingAudit(true);
       setAuditError("");
+
       const logs = await fetchDeletedAttendanceAuditLogs();
       setAuditLogs(logs);
-    } catch (err) {
-      setAuditError(err.message || "Failed to load audit logs.");
+    } catch (error) {
+      setAuditError(error.message || "Failed to load audit logs.");
     } finally {
       setLoadingAudit(false);
     }
@@ -409,17 +409,21 @@ function RestoreModal({ adminUser, canManage, onClose, onSuccess }) {
 
     try {
       setRestoringId(log.auditId);
+
       await restoreAttendanceRecord(log, adminUser);
-      setAuditLogs((prev) => prev.filter((item) => item.auditId !== log.auditId));
-      onSuccess?.(`Restored attendance record for ${log.studentName || "student"}.`);
-    } catch (err) {
-      Swal.fire({
+
+      setAuditLogs((previous) =>
+        previous.filter((item) => item.auditId !== log.auditId)
+      );
+
+      onSuccess?.(
+        `Restored attendance record for ${log.studentName || "student"}.`
+      );
+    } catch (error) {
+      await notify({
         icon: "error",
         title: "Restore Failed",
-        text: err.message || "Unable to restore record.",
-        background: "#09212c",
-        color: "#eaf7fc",
-        confirmButtonColor: "#087f91",
+        text: error.message || "Unable to restore record.",
       });
     } finally {
       setRestoringId(null);
@@ -427,22 +431,22 @@ function RestoreModal({ adminUser, canManage, onClose, onSuccess }) {
   }
 
   async function handleRestoreAll() {
-    if (busy || !auditLogs.length || !canManage) return;
+    if (busy || restoringId || !auditLogs.length || !canManage) return;
 
     try {
       setBusy(true);
+
       const count = await restoreAllDeletedRecords(auditLogs, adminUser);
+
       await loadAuditLogs();
+
       onSuccess?.(`Successfully restored ${count} attendance record(s).`);
       onClose();
-    } catch (err) {
-      Swal.fire({
+    } catch (error) {
+      await notify({
         icon: "error",
         title: "Batch Restore Failed",
-        text: err.message || "Failed to restore records.",
-        background: "#09212c",
-        color: "#eaf7fc",
-        confirmButtonColor: "#087f91",
+        text: error.message || "Failed to restore records.",
       });
     } finally {
       setBusy(false);
@@ -451,33 +455,39 @@ function RestoreModal({ adminUser, canManage, onClose, onSuccess }) {
 
   async function handleGenerateAttendance(event) {
     event.preventDefault();
-    if (busy || !canManage) return;
+    if (busy || restoringId || !canManage) return;
 
     try {
       setBusy(true);
+
       const result = await generateAttendanceRecordsForStudents(adminUser, {
         days: Number(seedDays) || 5,
       });
+
       onSuccess?.(
         `Generated ${result.totalCreated} attendance records across ${result.studentCount} students covering the past ${seedDays} days.`
       );
+
       onClose();
-    } catch (err) {
-      Swal.fire({
+    } catch (error) {
+      await notify({
         icon: "error",
         title: "Attendance Generation Failed",
-        text: err.message || "Failed to generate attendance records.",
-        background: "#09212c",
-        color: "#eaf7fc",
-        confirmButtonColor: "#087f91",
+        text: error.message || "Failed to generate attendance records.",
       });
     } finally {
       setBusy(false);
     }
   }
 
+  const locked = busy || Boolean(restoringId);
+
   return (
-    <Dialog title="Restore Attendance Records" onClose={onClose} busy={busy}>
+    <Dialog
+      title="Restore Attendance Records"
+      onClose={onClose}
+      busy={locked}
+    >
       <div className="aa-dialog-body aa-restore-modal-body">
         <div className="aa-restore-tabs" role="tablist">
           <button
@@ -486,8 +496,10 @@ function RestoreModal({ adminUser, canManage, onClose, onSuccess }) {
             aria-selected={activeTab === "audit"}
             className={`aa-tab-btn ${activeTab === "audit" ? "active" : ""}`}
             onClick={() => setActiveTab("audit")}
+            disabled={locked}
           >
             <History size={16} /> Recover from Audit Logs
+
             {auditLogs.length > 0 && (
               <span className="aa-tab-badge">{auditLogs.length}</span>
             )}
@@ -499,6 +511,7 @@ function RestoreModal({ adminUser, canManage, onClose, onSuccess }) {
             aria-selected={activeTab === "seed"}
             className={`aa-tab-btn ${activeTab === "seed" ? "active" : ""}`}
             onClick={() => setActiveTab("seed")}
+            disabled={locked}
           >
             <Sparkles size={16} /> Generate / Re-seed Student Attendance
           </button>
@@ -519,10 +532,12 @@ function RestoreModal({ adminUser, canManage, onClose, onSuccess }) {
             ) : auditError ? (
               <div className="aa-notice aa-notice-error">
                 <p>{auditError}</p>
+
                 <button
                   type="button"
                   className="aa-text-button"
                   onClick={loadAuditLogs}
+                  disabled={locked}
                 >
                   Retry
                 </button>
@@ -531,13 +546,17 @@ function RestoreModal({ adminUser, canManage, onClose, onSuccess }) {
               <div className="aa-restore-empty">
                 <ArchiveRestore size={36} />
                 <h3>No deleted records in audit logs</h3>
+
                 <p>
-                  No attendance records are currently marked as deleted in the audit trail.
+                  No attendance records are currently marked as deleted in the
+                  audit trail.
                 </p>
+
                 <button
                   type="button"
                   className="aa-text-button aa-highlight-link"
                   onClick={() => setActiveTab("seed")}
+                  disabled={locked}
                 >
                   <Sparkles size={14} /> Switch to Generate / Re-seed Attendance
                 </button>
@@ -549,10 +568,11 @@ function RestoreModal({ adminUser, canManage, onClose, onSuccess }) {
                     <strong>{auditLogs.length}</strong> deleted record
                     {auditLogs.length === 1 ? "" : "s"} found
                   </span>
+
                   <button
                     type="button"
                     className="aa-primary aa-btn-sm"
-                    disabled={busy || !canManage}
+                    disabled={locked || !canManage}
                     onClick={handleRestoreAll}
                   >
                     <RotateCcw size={14} /> Restore All
@@ -565,22 +585,25 @@ function RestoreModal({ adminUser, canManage, onClose, onSuccess }) {
                       <div className="aa-restore-item-info">
                         <div className="aa-restore-item-title">
                           <strong>{log.studentName}</strong>
+
                           <span className="aa-restore-id">
                             {log.studentId || log.userId}
                           </span>
-                          <span
-                            className={`aa-status aa-status-${log.status}`}
-                          >
+
+                          <span className={`aa-status aa-status-${log.status}`}>
                             {titleCase(log.status)}
                           </span>
                         </div>
 
                         <div className="aa-restore-item-meta">
                           <span>
-                            {displayDate(log.timestamp)} · {displayTime(log.timestamp)}
+                            {displayDate(log.timestamp)} ·{" "}
+                            {displayTime(log.timestamp)}
                           </span>
+
                           <span>Method: {log.authMethod}</span>
                           <span>Dept: {log.department}</span>
+
                           {log.logTimestamp && (
                             <small className="aa-muted">
                               Deleted on {displayDate(log.logTimestamp)}
@@ -592,7 +615,7 @@ function RestoreModal({ adminUser, canManage, onClose, onSuccess }) {
                       <button
                         type="button"
                         className="aa-secondary aa-btn-sm"
-                        disabled={busy || restoringId === log.auditId || !canManage}
+                        disabled={locked || !canManage}
                         onClick={() => handleRestoreSingle(log)}
                       >
                         {restoringId === log.auditId ? (
@@ -612,17 +635,21 @@ function RestoreModal({ adminUser, canManage, onClose, onSuccess }) {
         )}
 
         {activeTab === "seed" && (
-          <form onSubmit={handleGenerateAttendance} className="aa-restore-tab-content">
+          <form
+            onSubmit={handleGenerateAttendance}
+            className="aa-restore-tab-content"
+          >
             <div className="aa-seed-card">
               <div className="aa-seed-intro">
                 <span className="aa-seed-icon">
                   <Sparkles size={24} />
                 </span>
+
                 <div>
                   <h3>Generate Student Attendance</h3>
                   <p>
-                    Recreates realistic attendance logs for all active students registered
-                    in the database across recent weekdays.
+                    Creates simulated attendance logs for active students
+                    across recent weekdays.
                   </p>
                 </div>
               </div>
@@ -632,8 +659,10 @@ function RestoreModal({ adminUser, canManage, onClose, onSuccess }) {
                   Days to cover (excluding weekends)
                   <select
                     value={seedDays}
-                    onChange={(e) => setSeedDays(Number(e.target.value))}
-                    disabled={busy}
+                    onChange={(event) =>
+                      setSeedDays(Number(event.target.value))
+                    }
+                    disabled={locked}
                   >
                     <option value={3}>Past 3 Days</option>
                     <option value={5}>Past 5 Days (1 Week)</option>
@@ -648,16 +677,19 @@ function RestoreModal({ adminUser, canManage, onClose, onSuccess }) {
                 <h4>What will be generated:</h4>
                 <ul>
                   <li>
-                    Authentic records for <strong>every active student</strong> in the users collection
+                    Simulated records for <strong>every active student</strong>{" "}
+                    in the users collection
                   </li>
                   <li>
-                    Realistic status distribution: <strong>Present, Late, Absent, Excused</strong>
+                    Status distribution:{" "}
+                    <strong>Present, Late, Absent, Excused</strong>
                   </li>
                   <li>
-                    Biometric authentication methods: <strong>Face Recognition, RFID Card, Manual</strong>
+                    Simulated authentication entries
                   </li>
                   <li>
-                    Simulated morning check-in timestamps during class entry hours
+                    Simulated morning check-in timestamps during class entry
+                    hours
                   </li>
                 </ul>
               </div>
@@ -665,7 +697,7 @@ function RestoreModal({ adminUser, canManage, onClose, onSuccess }) {
               <button
                 type="submit"
                 className="aa-primary aa-btn-generate"
-                disabled={busy || !canManage}
+                disabled={locked || !canManage}
               >
                 {busy ? (
                   <>
@@ -683,7 +715,7 @@ function RestoreModal({ adminUser, canManage, onClose, onSuccess }) {
       </div>
 
       <footer className="aa-dialog-footer">
-        <button type="button" onClick={onClose} disabled={busy}>
+        <button type="button" onClick={onClose} disabled={locked}>
           Close
         </button>
       </footer>
@@ -705,12 +737,16 @@ export default function AdminAttendance() {
   const [studentsLoading, setStudentsLoading] = useState(true);
   const [studentsError, setStudentsError] = useState("");
   const [filters, setFilters] = useState({ ...DEFAULT_FILTERS });
-  const [sort, setSort] = useState({ key: "timestamp", direction: "desc" });
+  const [sort, setSort] = useState({
+    key: "timestamp",
+    direction: "desc",
+  });
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [selected, setSelected] = useState(new Set());
   const [modal, setModal] = useState(null);
   const [busy, setBusy] = useState(false);
+
   const actionLock = useRef(false);
   const canManage = user?.role === "admin" && user?.active !== false;
 
@@ -730,6 +766,7 @@ export default function AdminAttendance() {
         const options = snapshot.docs
           .map((document) => {
             const data = document.data();
+
             return {
               ...data,
               userId: document.id,
@@ -759,10 +796,17 @@ export default function AdminAttendance() {
     );
   }, [canManage]);
 
-  const choices = useMemo(() => ({
-    departments: [...new Set(records.map((r) => r.department).filter(Boolean))].sort(),
-    methods: [...new Set(records.map((r) => r.authMethod).filter(Boolean))].sort(),
-  }), [records]);
+  const choices = useMemo(
+    () => ({
+      departments: [
+        ...new Set(records.map((record) => record.department).filter(Boolean)),
+      ].sort(),
+      methods: [
+        ...new Set(records.map((record) => record.authMethod).filter(Boolean)),
+      ].sort(),
+    }),
+    [records]
+  );
 
   const invalidRange = Boolean(
     filters.from && filters.to && filters.from > filters.to
@@ -786,13 +830,17 @@ export default function AdminAttendance() {
         record.rfidCardId,
         record.verificationResult,
         record.notes,
-      ].filter(Boolean).join(" ").toLowerCase();
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
 
       const day = inputDate(record.timestamp);
 
       return (
         (!search || text.includes(search)) &&
-        (filters.department === "all" || record.department === filters.department) &&
+        (filters.department === "all" ||
+          record.department === filters.department) &&
         (filters.status === "all" || record.status === filters.status) &&
         (filters.method === "all" || record.authMethod === filters.method) &&
         (!filters.from || (day && day >= filters.from)) &&
@@ -801,47 +849,76 @@ export default function AdminAttendance() {
     });
   }, [records, filters, invalidRange]);
 
-  const sorted = useMemo(() => [...filtered].sort((a, b) => {
-    const first = sort.key === "timestamp"
-      ? asDate(a.timestamp)?.getTime()
-      : a[sort.key];
+  const sorted = useMemo(
+    () =>
+      [...filtered].sort((a, b) => {
+        const first =
+          sort.key === "timestamp"
+            ? asDate(a.timestamp)?.getTime()
+            : a[sort.key];
 
-    const second = sort.key === "timestamp"
-      ? asDate(b.timestamp)?.getTime()
-      : b[sort.key];
+        const second =
+          sort.key === "timestamp"
+            ? asDate(b.timestamp)?.getTime()
+            : b[sort.key];
 
-    if (first == null && second == null) return String(a.id).localeCompare(String(b.id));
-    if (first == null) return 1;
-    if (second == null) return -1;
+        if (first == null && second == null) {
+          return String(a.id).localeCompare(String(b.id));
+        }
 
-    const comparison = typeof first === "number" && typeof second === "number"
-      ? first - second
-      : String(first).localeCompare(String(second), undefined, { numeric: true });
+        if (first == null) return 1;
+        if (second == null) return -1;
 
-    return (sort.direction === "asc" ? comparison : -comparison) ||
-      String(a.id).localeCompare(String(b.id));
-  }), [filtered, sort]);
+        const comparison =
+          typeof first === "number" && typeof second === "number"
+            ? first - second
+            : String(first).localeCompare(String(second), undefined, {
+                numeric: true,
+              });
+
+        return (
+          (sort.direction === "asc" ? comparison : -comparison) ||
+          String(a.id).localeCompare(String(b.id))
+        );
+      }),
+    [filtered, sort]
+  );
 
   const counts = useMemo(() => {
-    const result = { present: 0, late: 0, absent: 0, excused: 0 };
+    const result = {
+      present: 0,
+      late: 0,
+      absent: 0,
+      excused: 0,
+    };
+
     filtered.forEach((record) => {
       if (Object.prototype.hasOwnProperty.call(result, record.status)) {
         result[record.status] += 1;
       }
     });
+
     return result;
   }, [filtered]);
 
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const currentPage = Math.min(page, totalPages);
-  const visible = sorted.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  const visible = sorted.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
+
   const selectedRecords = sorted.filter((record) => selected.has(record.id));
-  const allVisibleSelected = visible.length > 0 &&
+
+  const allVisibleSelected =
+    visible.length > 0 &&
     visible.every((record) => selected.has(record.id));
 
-  const detailRecord = modal?.mode === "view"
-    ? records.find((record) => record.id === modal.id)
-    : null;
+  const detailRecord =
+    modal?.mode === "view"
+      ? records.find((record) => record.id === modal.id)
+      : null;
 
   useEffect(() => {
     setPage(1);
@@ -851,7 +928,10 @@ export default function AdminAttendance() {
   useEffect(() => {
     setSelected((previous) => {
       const existing = new Set(records.map((record) => record.id));
-      const next = new Set([...previous].filter((id) => existing.has(id)));
+      const next = new Set(
+        [...previous].filter((id) => existing.has(id))
+      );
+
       return next.size === previous.size ? previous : next;
     });
   }, [records]);
@@ -861,13 +941,22 @@ export default function AdminAttendance() {
   }, [page, totalPages]);
 
   function changeFilter(key, value) {
-    setFilters((previous) => ({ ...previous, [key]: value }));
+    setFilters((previous) => ({
+      ...previous,
+      [key]: value,
+    }));
   }
 
   function toggle(id) {
     setSelected((previous) => {
       const next = new Set(previous);
-      next.has(id) ? next.delete(id) : next.add(id);
+
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+
       return next;
     });
   }
@@ -875,9 +964,15 @@ export default function AdminAttendance() {
   function togglePage() {
     setSelected((previous) => {
       const next = new Set(previous);
+
       visible.forEach((record) => {
-        allVisibleSelected ? next.delete(record.id) : next.add(record.id);
+        if (allVisibleSelected) {
+          next.delete(record.id);
+        } else {
+          next.add(record.id);
+        }
       });
+
       return next;
     });
   }
@@ -885,31 +980,31 @@ export default function AdminAttendance() {
   function sortBy(key) {
     setSort((previous) => ({
       key,
-      direction: previous.key === key && previous.direction === "asc" ? "desc" : "asc",
+      direction:
+        previous.key === key && previous.direction === "asc"
+          ? "desc"
+          : "asc",
     }));
   }
 
   async function saveRecord(payload) {
-    if (!canManage) throw new Error("An active administrator account is required.");
-    if (actionLock.current) throw new Error("Another action is still running.");
+    if (!canManage) {
+      throw new Error("An active administrator account is required.");
+    }
 
-    const editing = modal.mode === "edit";
-    const recordId = modal.record?.id;
+    if (modal?.mode !== "add") {
+      throw new Error("Editing existing attendance records is not allowed.");
+    }
 
-    if (editing && !records.some((record) => record.id === recordId)) {
-      throw new Error("This record was deleted. Close the form and refresh your view.");
+    if (actionLock.current) {
+      throw new Error("Another action is still running.");
     }
 
     actionLock.current = true;
     setBusy(true);
 
     try {
-      if (editing) {
-        await updateAttendanceRecord(recordId, payload, user);
-      } else {
-        await addManualAttendance(payload, user);
-      }
-
+      await addManualAttendance(payload, user);
       setModal(null);
     } finally {
       actionLock.current = false;
@@ -926,10 +1021,14 @@ export default function AdminAttendance() {
     try {
       const confirmation = await notify({
         icon: "warning",
-        title: targets.length === 1 ? "Delete attendance?" : `Delete ${targets.length} records?`,
-        text: targets.length === 1
-          ? `Permanently delete the record for ${targets[0].studentName || "this student"}?`
-          : "The selected records will be permanently deleted.",
+        title:
+          targets.length === 1
+            ? "Delete attendance?"
+            : `Delete ${targets.length} records?`,
+        text:
+          targets.length === 1
+            ? `Delete the record for ${targets[0].studentName || "this student"}?`
+            : "The selected attendance records will be deleted.",
         showCancelButton: true,
         confirmButtonText: "Delete",
         confirmButtonColor: "#b94352",
@@ -941,7 +1040,10 @@ export default function AdminAttendance() {
       if (targets.length === 1) {
         await deleteAttendanceRecord(targets[0].id, user);
       } else {
-        await deleteAttendanceRecords(targets.map((record) => record.id), user);
+        await deleteAttendanceRecords(
+          targets.map((record) => record.id),
+          user
+        );
       }
 
       setSelected(new Set());
@@ -949,7 +1051,9 @@ export default function AdminAttendance() {
       await notify({
         icon: "error",
         title: "Unable to delete",
-        text: error.message || "Check your connection and Firebase permissions.",
+        text:
+          error.message ||
+          "Check your connection and Firebase permissions.",
       });
     } finally {
       actionLock.current = false;
@@ -977,20 +1081,58 @@ export default function AdminAttendance() {
   }
 
   const summaryCards = [
-    { key: "all", label: "Total Records", value: filtered.length, icon: Users, tone: "cyan" },
-    { key: "present", label: "Present", value: counts.present, icon: CheckCircle, tone: "green" },
-    { key: "late", label: "Late", value: counts.late, icon: Clock, tone: "amber" },
-    { key: "absent", label: "Absent", value: counts.absent, icon: XCircle, tone: "red" },
-    { key: "excused", label: "Excused", value: counts.excused, icon: ShieldCheck, tone: "cyan" },
+    {
+      key: "all",
+      label: "Total Records",
+      value: filtered.length,
+      icon: Users,
+      tone: "cyan",
+    },
+    {
+      key: "present",
+      label: "Present",
+      value: counts.present,
+      icon: CheckCircle,
+      tone: "green",
+    },
+    {
+      key: "late",
+      label: "Late",
+      value: counts.late,
+      icon: Clock,
+      tone: "amber",
+    },
+    {
+      key: "absent",
+      label: "Absent",
+      value: counts.absent,
+      icon: XCircle,
+      tone: "red",
+    },
+    {
+      key: "excused",
+      label: "Excused",
+      value: counts.excused,
+      icon: ShieldCheck,
+      tone: "cyan",
+    },
   ];
 
   function sortHeading(key, label) {
     return (
-      <button type="button" className="aa-sort" onClick={() => sortBy(key)}>
+      <button
+        type="button"
+        className="aa-sort"
+        onClick={() => sortBy(key)}
+      >
         {label}
-        {sort.key === key && (
-          sort.direction === "asc" ? <ArrowUp size={12} /> : <ArrowDown size={12} />
-        )}
+
+        {sort.key === key &&
+          (sort.direction === "asc" ? (
+            <ArrowUp size={12} />
+          ) : (
+            <ArrowDown size={12} />
+          ))}
       </button>
     );
   }
@@ -999,12 +1141,25 @@ export default function AdminAttendance() {
     <div className="admin-attendance-page">
       <section className="aa-hero">
         <div>
-          <span className="aa-eyebrow"><ShieldCheck size={14} /> ADMINISTRATOR WORKSPACE</span>
-          <h1>Attendance <span>Management</span></h1>
-          <p>Review attendance, manage corrections, and export your records.</p>
+          <span className="aa-eyebrow">
+            <ShieldCheck size={14} /> ADMINISTRATOR WORKSPACE
+          </span>
+
+          <h1>
+            Attendance <span>Management</span>
+          </h1>
+
+          <p>
+            Review attendance, delete records, and export attendance reports.
+          </p>
+
           <div className="aa-hero-tags">
-            <span><Database size={14} /> Firebase-connected records</span>
-            <span><Edit3 size={14} /> Manual corrections</span>
+            <span>
+              <Database size={14} /> Firebase-connected records
+            </span>
+            <span>
+              <Trash2 size={14} /> Attendance record deletion
+            </span>
           </div>
         </div>
 
@@ -1022,7 +1177,12 @@ export default function AdminAttendance() {
           <button
             type="button"
             className="aa-primary"
-            disabled={!canManage || busy || Boolean(subscription.loading) || Boolean(subscription.error)}
+            disabled={
+              !canManage ||
+              busy ||
+              Boolean(subscription.loading) ||
+              Boolean(subscription.error)
+            }
             onClick={() => setModal({ mode: "add" })}
           >
             <FilePlus2 size={17} /> Add Manual Record
@@ -1033,8 +1193,15 @@ export default function AdminAttendance() {
       {subscription.error ? (
         <section className="aa-panel aa-error" role="alert">
           <h2>Unable to load attendance</h2>
-          <p>{subscription.error.message || "Check your Firebase connection and permissions."}</p>
-          <button type="button" onClick={subscription.retry}>Retry</button>
+
+          <p>
+            {subscription.error.message ||
+              "Check your Firebase connection and permissions."}
+          </p>
+
+          <button type="button" onClick={subscription.retry}>
+            Retry
+          </button>
         </section>
       ) : subscription.loading ? (
         <section className="aa-panel aa-empty" role="status">
@@ -1044,95 +1211,170 @@ export default function AdminAttendance() {
         </section>
       ) : (
         <>
-          <section className="aa-summary-grid" aria-label="Attendance summary">
-            {summaryCards.map(({ key, label, value, icon: Icon, tone }) => (
-              <button
-                type="button"
-                key={key}
-                className={`aa-stat aa-tone-${tone} ${filters.status === key ? "is-active" : ""}`}
-                aria-pressed={filters.status === key}
-                onClick={() => changeFilter("status", key)}
-              >
-                <span className="aa-stat-glow" aria-hidden="true" />
+          <section
+            className="aa-summary-grid"
+            aria-label="Attendance summary"
+          >
+            {summaryCards.map(
+              ({ key, label, value, icon: Icon, tone }) => (
+                <button
+                  type="button"
+                  key={key}
+                  className={`aa-stat aa-tone-${tone} ${
+                    filters.status === key ? "is-active" : ""
+                  }`}
+                  aria-pressed={filters.status === key}
+                  onClick={() => changeFilter("status", key)}
+                >
+                  <span className="aa-stat-glow" aria-hidden="true" />
 
-                <span className="aa-stat-icon">
-                  <Icon size={19} />
-                </span>
+                  <span className="aa-stat-icon">
+                    <Icon size={19} />
+                  </span>
 
-                <span className="aa-stat-copy">
-                  <span className="aa-stat-label">{label}</span>
-                  <strong>{value.toLocaleString()}</strong>
-                  <small>{key === "all" ? "Matching records" : "Click to filter"}</small>
-                </span>
-              </button>
-            ))}
+                  <span className="aa-stat-copy">
+                    <span className="aa-stat-label">{label}</span>
+                    <strong>{value.toLocaleString()}</strong>
+                    <small>
+                      {key === "all"
+                        ? "Matching records"
+                        : "Click to filter"}
+                    </small>
+                  </span>
+                </button>
+              )
+            )}
           </section>
 
           <section className="aa-panel">
             <div className="aa-section-heading">
               <div>
                 <span className="aa-eyebrow">FIND YOUR RECORDS</span>
-                <h2><Filter size={18} /> Attendance Filters</h2>
+                <h2>
+                  <Filter size={18} /> Attendance Filters
+                </h2>
                 <p>Summary counts reflect the current filters.</p>
               </div>
+
               <div className="aa-actions">
                 <button
                   type="button"
-                  onClick={() => setFilters({ ...DEFAULT_FILTERS, from: inputDate(), to: inputDate() })}
-                >Today</button>
-                <button type="button" onClick={() => setFilters({ ...DEFAULT_FILTERS })}>Reset</button>
+                  onClick={() =>
+                    setFilters({
+                      ...DEFAULT_FILTERS,
+                      from: inputDate(),
+                      to: inputDate(),
+                    })
+                  }
+                >
+                  Today
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setFilters({ ...DEFAULT_FILTERS })}
+                >
+                  Reset
+                </button>
               </div>
             </div>
 
             <label className="aa-search">
               <Search size={18} />
+
               <input
                 type="search"
                 aria-label="Search attendance records"
                 placeholder="Search student, ID, device, RFID, or notes…"
                 value={filters.search}
-                onChange={(event) => changeFilter("search", event.target.value)}
+                onChange={(event) =>
+                  changeFilter("search", event.target.value)
+                }
               />
             </label>
 
             <div className="aa-filter-grid">
               <label>
                 Department
-                <select value={filters.department} onChange={(e) => changeFilter("department", e.target.value)}>
+                <select
+                  value={filters.department}
+                  onChange={(event) =>
+                    changeFilter("department", event.target.value)
+                  }
+                >
                   <option value="all">All departments</option>
-                  {choices.departments.map((value) => <option key={value} value={value}>{value}</option>)}
+
+                  {choices.departments.map((value) => (
+                    <option key={value} value={value}>
+                      {value}
+                    </option>
+                  ))}
                 </select>
               </label>
 
               <label>
                 Status
-                <select value={filters.status} onChange={(e) => changeFilter("status", e.target.value)}>
+                <select
+                  value={filters.status}
+                  onChange={(event) =>
+                    changeFilter("status", event.target.value)
+                  }
+                >
                   <option value="all">All statuses</option>
-                  {STATUSES.map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
+
+                  {STATUSES.map((value) => (
+                    <option key={value} value={value}>
+                      {titleCase(value)}
+                    </option>
+                  ))}
                 </select>
               </label>
 
               <label>
                 Method
-                <select value={filters.method} onChange={(e) => changeFilter("method", e.target.value)}>
+                <select
+                  value={filters.method}
+                  onChange={(event) =>
+                    changeFilter("method", event.target.value)
+                  }
+                >
                   <option value="all">All methods</option>
-                  {choices.methods.map((value) => <option key={value} value={value}>{value}</option>)}
+
+                  {choices.methods.map((value) => (
+                    <option key={value} value={value}>
+                      {value}
+                    </option>
+                  ))}
                 </select>
               </label>
 
               <label>
                 From date
-                <input type="date" value={filters.from} onChange={(e) => changeFilter("from", e.target.value)} />
+                <input
+                  type="date"
+                  value={filters.from}
+                  onChange={(event) =>
+                    changeFilter("from", event.target.value)
+                  }
+                />
               </label>
 
               <label>
                 To date
-                <input type="date" value={filters.to} onChange={(e) => changeFilter("to", e.target.value)} />
+                <input
+                  type="date"
+                  value={filters.to}
+                  onChange={(event) =>
+                    changeFilter("to", event.target.value)
+                  }
+                />
               </label>
             </div>
 
             {invalidRange && (
-              <p className="aa-error" role="alert">The end date must be on or after the start date.</p>
+              <p className="aa-error" role="alert">
+                The end date must be on or after the start date.
+              </p>
             )}
           </section>
 
@@ -1140,15 +1382,32 @@ export default function AdminAttendance() {
             <div className="aa-section-heading">
               <div>
                 <span className="aa-eyebrow">ATTENDANCE REGISTER</span>
-                <h2>Student Records <span className="aa-count">{sorted.length}</span></h2>
-                <p>Exports include selected records, or all filtered records across every page.</p>
+
+                <h2>
+                  Student Records{" "}
+                  <span className="aa-count">{sorted.length}</span>
+                </h2>
+
+                <p>
+                  Exports include selected records, or all filtered records
+                  across every page.
+                </p>
               </div>
 
               <div className="aa-actions">
-                <button type="button" disabled={!sorted.length || invalidRange} onClick={() => exportRecords("csv")}>
+                <button
+                  type="button"
+                  disabled={!sorted.length || invalidRange}
+                  onClick={() => exportRecords("csv")}
+                >
                   <Download size={15} /> CSV
                 </button>
-                <button type="button" disabled={!sorted.length || invalidRange} onClick={() => exportRecords("pdf")}>
+
+                <button
+                  type="button"
+                  disabled={!sorted.length || invalidRange}
+                  onClick={() => exportRecords("pdf")}
+                >
                   <Download size={15} /> PDF
                 </button>
               </div>
@@ -1157,14 +1416,23 @@ export default function AdminAttendance() {
             {selectedRecords.length > 0 && (
               <div className="aa-selection">
                 <span>{selectedRecords.length} record(s) selected</span>
+
                 <div className="aa-actions">
-                  <button type="button" onClick={() => setSelected(new Set())}>Clear selection</button>
+                  <button
+                    type="button"
+                    onClick={() => setSelected(new Set())}
+                  >
+                    Clear selection
+                  </button>
+
                   <button
                     type="button"
                     className="aa-danger"
                     disabled={!canManage || busy}
                     onClick={() => deleteRecords(selectedRecords)}
-                  ><Trash2 size={14} /> Delete selected</button>
+                  >
+                    <Trash2 size={14} /> Delete selected
+                  </button>
                 </div>
               </div>
             )}
@@ -1182,13 +1450,33 @@ export default function AdminAttendance() {
                         onChange={togglePage}
                       />
                     </th>
-                    <th aria-sort={sort.key === "studentName" ? sort.direction === "asc" ? "ascending" : "descending" : "none"}>
+
+                    <th
+                      aria-sort={
+                        sort.key === "studentName"
+                          ? sort.direction === "asc"
+                            ? "ascending"
+                            : "descending"
+                          : "none"
+                      }
+                    >
                       {sortHeading("studentName", "Student")}
                     </th>
+
                     <th>Department / Course</th>
-                    <th aria-sort={sort.key === "timestamp" ? sort.direction === "asc" ? "ascending" : "descending" : "none"}>
+
+                    <th
+                      aria-sort={
+                        sort.key === "timestamp"
+                          ? sort.direction === "asc"
+                            ? "ascending"
+                            : "descending"
+                          : "none"
+                      }
+                    >
                       {sortHeading("timestamp", "Date & Time")}
                     </th>
+
                     <th>Status</th>
                     <th>Authentication</th>
                     <th>Device</th>
@@ -1203,88 +1491,176 @@ export default function AdminAttendance() {
                         <div className="aa-empty">
                           <Search size={30} />
                           <h3>No matching attendance records</h3>
-                          <p>Try resetting your filters or add a manual record.</p>
+                          <p>
+                            Try resetting your filters or add a manual record.
+                          </p>
                         </div>
                       </td>
                     </tr>
-                  ) : visible.map((record) => (
-                    <tr key={record.id} className={selected.has(record.id) ? "is-selected" : ""}>
-                      <td>
-                        <input
-                          type="checkbox"
-                          aria-label={`Select attendance for ${record.studentName || record.studentId || "student"}`}
-                          checked={selected.has(record.id)}
-                          disabled={busy}
-                          onChange={() => toggle(record.id)}
-                        />
-                      </td>
-                      <td>
-                        <div className="aa-student">
-                          <span className="aa-avatar">{String(record.studentName || "S").slice(0, 1).toUpperCase()}</span>
-                          <div>
-                            <strong>{record.studentName || "Unknown student"}</strong>
-                            <small>{record.studentId || record.userId || "No student ID"}</small>
+                  ) : (
+                    visible.map((record) => (
+                      <tr
+                        key={record.id}
+                        className={
+                          selected.has(record.id) ? "is-selected" : ""
+                        }
+                      >
+                        <td>
+                          <input
+                            type="checkbox"
+                            aria-label={`Select attendance for ${
+                              record.studentName ||
+                              record.studentId ||
+                              "student"
+                            }`}
+                            checked={selected.has(record.id)}
+                            disabled={busy}
+                            onChange={() => toggle(record.id)}
+                          />
+                        </td>
+
+                        <td>
+                          <div className="aa-student">
+                            <span className="aa-avatar">
+                              {String(record.studentName || "S")
+                                .slice(0, 1)
+                                .toUpperCase()}
+                            </span>
+
+                            <div>
+                              <strong>
+                                {record.studentName || "Unknown student"}
+                              </strong>
+
+                              <small>
+                                {record.studentId ||
+                                  record.userId ||
+                                  "No student ID"}
+                              </small>
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td>
-                        <strong>{record.department || "—"}</strong>
-                        <small>{record.course || "—"}</small>
-                      </td>
-                      <td>
-                        <strong>{displayDate(record.timestamp)}</strong>
-                        <small>{displayTime(record.timestamp)}</small>
-                      </td>
-                      <td>
-                        <span className={`aa-badge aa-status-${STATUSES.includes(record.status) ? record.status : "unknown"}`}>
-                          {titleCase(record.status)}
-                        </span>
-                      </td>
-                      <td>
-                        <strong>{record.authMethod || "Unknown"}</strong>
-                        <small>{titleCase(record.verificationResult)}</small>
-                      </td>
-                      <td>
+                        </td>
+
+                        <td>
+                          <strong>{record.department || "—"}</strong>
+                          <small>{record.course || "—"}</small>
+                        </td>
+
+                        <td>
+                          <strong>
+                            {displayDate(record.timestamp)}
+                          </strong>
+                          <small>
+                            {displayTime(record.timestamp)}
+                          </small>
+                        </td>
+
+                        <td>
+                          <span
+                            className={`aa-badge aa-status-${
+                              STATUSES.includes(record.status)
+                                ? record.status
+                                : "unknown"
+                            }`}
+                          >
+                            {titleCase(record.status)}
+                          </span>
+                        </td>
+
+                        <td>
+                          <strong>
+                            {record.authMethod || "Unknown"}
+                          </strong>
+
+                          <small>
+                            {titleCase(record.verificationResult)}
+                          </small>
+                        </td>
+
+                        <td>
                           {record.terminalId || record.deviceId || "—"}
-                      </td>
-                      <td>
-                        <div className="aa-row-actions">
-                          <button type="button" className="aa-icon-button" aria-label="View attendance details" onClick={() => setModal({ mode: "view", id: record.id })}>
-                            <Eye size={16} />
-                          </button>
-                          <button type="button" className="aa-icon-button" aria-label="Edit attendance record" disabled={!canManage || busy} onClick={() => setModal({ mode: "edit", record })}>
-                            <Edit3 size={16} />
-                          </button>
-                          <button type="button" className="aa-icon-button aa-danger" aria-label="Delete attendance record" disabled={!canManage || busy} onClick={() => deleteRecords([record])}>
-                            <Trash2 size={16} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+
+                        <td>
+                          <div className="aa-row-actions">
+                            <button
+                              type="button"
+                              className="aa-icon-button"
+                              aria-label="View attendance details"
+                              onClick={() =>
+                                setModal({
+                                  mode: "view",
+                                  id: record.id,
+                                })
+                              }
+                            >
+                              <Eye size={16} />
+                            </button>
+
+                            <button
+                              type="button"
+                              className="aa-icon-button aa-danger"
+                              aria-label="Delete attendance record"
+                              disabled={!canManage || busy}
+                              onClick={() => deleteRecords([record])}
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
 
             <footer className="aa-pagination">
               <span>
-                Showing {sorted.length ? (currentPage - 1) * pageSize + 1 : 0}
-                –{Math.min(currentPage * pageSize, sorted.length)} of {sorted.length}
+                Showing{" "}
+                {sorted.length
+                  ? (currentPage - 1) * pageSize + 1
+                  : 0}
+                –{Math.min(currentPage * pageSize, sorted.length)} of{" "}
+                {sorted.length}
               </span>
 
               <div className="aa-actions">
                 <label className="aa-page-size">
                   Rows
-                  <select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
-                    {[10, 20, 50].map((size) => <option key={size} value={size}>{size}</option>)}
+                  <select
+                    value={pageSize}
+                    onChange={(event) =>
+                      setPageSize(Number(event.target.value))
+                    }
+                  >
+                    {[10, 20, 50].map((size) => (
+                      <option key={size} value={size}>
+                        {size}
+                      </option>
+                    ))}
                   </select>
                 </label>
 
-                <button type="button" aria-label="Previous page" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>
+                <button
+                  type="button"
+                  aria-label="Previous page"
+                  disabled={currentPage === 1}
+                  onClick={() => setPage(currentPage - 1)}
+                >
                   <ChevronLeft size={16} />
                 </button>
-                <span>{currentPage} / {totalPages}</span>
-                <button type="button" aria-label="Next page" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)}>
+
+                <span>
+                  {currentPage} / {totalPages}
+                </span>
+
+                <button
+                  type="button"
+                  aria-label="Next page"
+                  disabled={currentPage === totalPages}
+                  onClick={() => setPage(currentPage + 1)}
+                >
                   <ChevronRight size={16} />
                 </button>
               </div>
@@ -1292,54 +1668,82 @@ export default function AdminAttendance() {
           </section>
 
           <p className="aa-footnote">
-            Counts represent saved records, not unique students. Absent records must be explicitly recorded;
-            missing scans are not automatically counted as absences.
+            Counts represent saved records, not unique students. Absent records
+            must be explicitly recorded; missing scans are not automatically
+            counted as absences.
           </p>
         </>
       )}
 
-      {(modal?.mode === "add" || modal?.mode === "edit") && (
+      {modal?.mode === "add" && (
         <RecordForm
-          key={modal.record?.id || "new"}
-          record={modal.record || null}
+          key="new"
           students={students}
           studentsLoading={studentsLoading}
           studentsError={studentsError}
           busy={busy}
-          onClose={() => { if (!busy) setModal(null); }}
+          onClose={() => {
+            if (!busy) setModal(null);
+          }}
           onSave={saveRecord}
         />
       )}
 
       {modal?.mode === "view" && (
-        <Dialog title="Attendance Details" onClose={() => setModal(null)}>
+        <Dialog
+          title="Attendance Details"
+          onClose={() => setModal(null)}
+        >
           <div className="aa-dialog-body">
             {detailRecord ? (
               <dl className="aa-details">
                 {[
                   ["Student", detailRecord.studentName],
-                  ["Student ID", detailRecord.studentId || detailRecord.userId],
+                  [
+                    "Student ID",
+                    detailRecord.studentId || detailRecord.userId,
+                  ],
                   ["Department", detailRecord.department],
                   ["Course", detailRecord.course],
                   ["Date", displayDate(detailRecord.timestamp)],
                   ["Time", displayTime(detailRecord.timestamp)],
                   ["Status", titleCase(detailRecord.status)],
                   ["Authentication", detailRecord.authMethod],
-                  ["Verification", titleCase(detailRecord.verificationResult)],
+                  [
+                    "Verification",
+                    titleCase(detailRecord.verificationResult),
+                  ],
                   ["RFID card", detailRecord.rfidCardId],
-                  ["Device", detailRecord.terminalId || detailRecord.deviceId || "—"],
+                  [
+                    "Device",
+                    detailRecord.terminalId ||
+                      detailRecord.deviceId ||
+                      "—",
+                  ],
                   ["Notes", detailRecord.notes],
-                  ["Record ID", detailRecord.id],
+                 
+                  
                 ].map(([label, value]) => (
-                  <div key={label}><dt>{label}</dt><dd>{String(value || "—")}</dd></div>
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{String(value || "—")}</dd>
+                  </div>
                 ))}
               </dl>
             ) : (
-              <p className="aa-notice">This record is no longer available.</p>
+              <p className="aa-notice">
+                This record is no longer available.
+              </p>
             )}
           </div>
+
           <footer className="aa-dialog-footer">
-            <button type="button" onClick={() => setModal(null)}>Close</button>
+            <button
+              type="button"
+              onClick={() => setModal(null)}
+            >
+              Close
+            </button>
           </footer>
         </Dialog>
       )}
@@ -1349,11 +1753,11 @@ export default function AdminAttendance() {
           adminUser={user}
           canManage={canManage}
           onClose={() => setModal(null)}
-          onSuccess={(msg) => {
+          onSuccess={(message) => {
             notify({
               icon: "success",
               title: "Restoration Complete",
-              text: msg,
+              text: message,
               timer: 3500,
               showConfirmButton: false,
             });

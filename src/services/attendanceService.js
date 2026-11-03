@@ -1127,3 +1127,182 @@ export function getRecentActivity(records = [], count = 6) {
     )
     .slice(0, limit);
 }
+/* Teacher manual attendance: create missing records or correct existing ones. */
+export async function saveTeacherManualAttendance(formData, teacherUser) {
+  const uid = actorId(teacherUser);
+  const userId = documentId(formData.userId, "Student ID");
+  const status = String(formData.status || "").toLowerCase();
+  const notes = String(formData.notes || "").trim();
+
+  if (!VALID_STATUSES.has(status)) {
+    throw new Error("Choose a valid status.");
+  }
+
+  if (!notes || notes.length > 1000) {
+    throw new Error("Enter a reason of 1–1,000 characters.");
+  }
+
+  const day = String(formData.date || "");
+  const time = String(formData.time || "");
+
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+    !/^\d{2}:\d{2}$/.test(time)
+  ) {
+    throw new Error("Choose a valid date and time.");
+  }
+
+  // Always interpret the form in Malaysia time, regardless of browser timezone.
+  const selected = new Date(`${day}T${time}:00+08:00`);
+
+  if (
+    !Number.isFinite(selected.getTime()) ||
+    new Date(selected.getTime() + 8 * 3600000)
+      .toISOString()
+      .slice(0, 16) !== `${day}T${time}`
+  ) {
+    throw new Error("Choose a valid Malaysia date and time.");
+  }
+
+  const editing = Boolean(formData.recordId);
+
+  // Prevent repeated manual submissions for the same student and day.
+  const id = editing
+    ? documentId(formData.recordId, "Attendance ID")
+    : `teacher_manual_${userId}_${day}`;
+
+  const attendanceRef = doc(db, "attendance", id);
+  const logRef = auditReference();
+
+  await runTransaction(db, async (transaction) => {
+    const teacherSnap = await transaction.get(doc(db, "users", uid));
+    const studentSnap = await transaction.get(doc(db, "users", userId));
+    const recordSnap = await transaction.get(attendanceRef);
+
+    const teacher = teacherSnap.exists() ? teacherSnap.data() : null;
+    const student = studentSnap.exists() ? studentSnap.data() : null;
+
+    if (
+      !teacher ||
+      teacher.role !== "teacher" ||
+      teacher.active !== true ||
+      !teacher.department
+    ) {
+      throw new Error(
+        "An active teacher account with a department is required."
+      );
+    }
+
+    if (
+      !student ||
+      student.role !== "student" ||
+      student.active === false ||
+      student.department !== teacher.department
+    ) {
+      throw new Error(
+        "Select an active student in your own department."
+      );
+    }
+
+    if (editing && !recordSnap.exists()) {
+      throw new Error("This attendance record no longer exists.");
+    }
+
+    if (!editing && recordSnap.exists()) {
+      throw new Error(
+        "A manual record already exists for this student and date. Close this form and edit that record."
+      );
+    }
+
+    const before = recordSnap.exists() ? recordSnap.data() : null;
+
+    if (editing && before.userId !== userId) {
+      throw new Error("The student on a record cannot be changed.");
+    }
+
+    if (editing) {
+      const expected = formData.expected;
+      const stamp = (value) =>
+        toSafeDate(value)?.getTime() ?? null;
+
+      if (
+        !expected ||
+        expected.status !== (before.status ?? null) ||
+        expected.notes !== (before.notes ?? null) ||
+        expected.timestamp !== stamp(before.timestamp) ||
+        expected.updatedAt !== stamp(before.updatedAt)
+      ) {
+        throw new Error(
+          "This record changed while the form was open. Close it and reopen the latest record."
+        );
+      }
+    }
+
+    const originalDate = before ? recordTimestamp(before) : null;
+
+    // Keep original seconds when the displayed minute has not changed.
+    const timestamp =
+      originalDate &&
+      Math.floor(originalDate.getTime() / 60000) ===
+        Math.floor(selected.getTime() / 60000)
+        ? originalDate
+        : selected;
+
+    const changes = {
+      status,
+      notes,
+      timestamp,
+      updatedBy: uid,
+      updatedAt: serverTimestamp(),
+      correctionSource: "teacher_manual",
+      teacherManualAuditId: logRef.id,
+    };
+
+    if (editing) {
+      // Authentication, device, student identity and biometric evidence
+      // are excluded from the update.
+      transaction.update(attendanceRef, changes);
+    } else {
+      transaction.set(attendanceRef, {
+        userId,
+        studentName: getStudentName(student, {}),
+        studentId: student.studentId || "N/A",
+        department: student.department,
+        course: student.course || "N/A",
+
+        ...changes,
+
+        authMethod: "Manual",
+        deviceId: "Teacher Portal",
+        source: "manual",
+        verificationResult: "manual",
+
+        createdBy: uid,
+        createdAt: serverTimestamp(),
+      });
+    }
+
+    // The attendance write and audit entry succeed together.
+    transaction.set(
+      logRef,
+      auditData(
+        editing
+          ? "teacher_attendance_corrected"
+          : "teacher_attendance_created",
+        uid,
+        id,
+        {
+          userId,
+          before,
+          after: {
+            status,
+            notes,
+            timestamp,
+          },
+        }
+      )
+    );
+  });
+
+  return id;
+}

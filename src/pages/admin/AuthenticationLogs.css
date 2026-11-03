@@ -600,3 +600,207 @@
     grid-template-columns: 1fr;
   }
 }
+/* Authentication Logs — match the other admin banners */
+.bal-page .bal-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  min-height: 240px;
+  padding: 36px 40px;
+  overflow: hidden;
+
+  border: 1px solid rgba(0, 218, 235, 0.3);
+  border-left: 4px solid #00ddeb;
+  border-radius: 22px;
+
+  background:
+    radial-gradient(
+      ellipse at 95% 5%,
+      rgba(0, 218, 235, 0.15),
+      transparent 65%
+    ),
+    linear-gradient(
+      115deg,
+      #09232e 0%,
+      #07242d 48%,
+      #06212a 100%
+    );
+
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
+}
+
+/* Fine background grid */
+.bal-page .bal-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+
+  background-image:
+    linear-gradient(
+      rgba(0, 218, 235, 0.055) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(0, 218, 235, 0.055) 1px,
+      transparent 1px
+    );
+
+  background-size: 45px 45px;
+}
+
+/* Keep content above the grid */
+.bal-page .bal-hero > div {
+  position: relative;
+  min-width: 0;
+}
+
+/* Workspace label */
+.bal-page .bal-hero .bal-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 23px;
+
+  color: #00ddeb;
+  font-family: Inter, "Segoe UI", sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.5;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.bal-page .bal-hero .bal-eyebrow svg {
+  width: 16px;
+  height: 16px;
+  color: #00ddeb;
+}
+
+/* Fix heading visibility and match typography */
+.bal-page .bal-hero h1 {
+  margin: 0 0 13px;
+  color: #edf7fc;
+  -webkit-text-fill-color: #edf7fc;
+
+  font-family:
+    "Space Grotesk",
+    Inter,
+    "Segoe UI",
+    sans-serif;
+  font-size: clamp(28px, 3vw, 44px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+/* Cyan gradient on “Logs” */
+.bal-page .bal-hero h1 span {
+  background: linear-gradient(
+    100deg,
+    #baf5fb 0%,
+    #64e4ef 48%,
+    #00c8df 100%
+  );
+
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+/* Description */
+.bal-page .bal-hero p {
+  max-width: 800px;
+  margin: 0;
+  color: #8fb0c2;
+  font-family: Inter, "Segoe UI", sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.8;
+}
+
+/* Matching shield panel */
+.bal-page .bal-hero .bal-hero-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 110px;
+  width: 110px;
+  height: 110px;
+
+  border: 1px solid rgba(78, 204, 224, 0.28);
+  border-radius: 25px;
+  background:
+    linear-gradient(
+      145deg,
+      rgba(0, 218, 235, 0.08),
+      rgba(0, 218, 235, 0.025)
+    );
+
+  color: #00ddeb;
+  box-shadow: inset 0 1px 0 rgba(170, 240, 250, 0.04);
+}
+
+.bal-page .bal-hero-icon svg {
+  width: 43px;
+  height: 43px;
+  color: #00ddeb;
+  stroke-width: 1.6;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .bal-page .bal-hero {
+    gap: 22px;
+    padding: 30px;
+  }
+
+  .bal-page .bal-hero .bal-hero-icon {
+    flex-basis: 85px;
+    width: 85px;
+    height: 85px;
+    border-radius: 21px;
+  }
+}
+
+@media (max-width: 600px) {
+  .bal-page .bal-hero {
+    align-items: flex-start;
+    min-height: auto;
+    gap: 15px;
+    padding: 25px 20px;
+    border-radius: 17px;
+  }
+
+  .bal-page .bal-hero .bal-eyebrow {
+    gap: 7px;
+    margin-bottom: 18px;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+  }
+
+  .bal-page .bal-hero h1 {
+    font-size: 29px;
+  }
+
+  .bal-page .bal-hero p {
+    font-size: 12px;
+  }
+
+  .bal-page .bal-hero .bal-hero-icon {
+    flex-basis: 48px;
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+  }
+
+  .bal-page .bal-hero-icon svg {
+    width: 25px;
+    height: 25px;
+  }
+}
