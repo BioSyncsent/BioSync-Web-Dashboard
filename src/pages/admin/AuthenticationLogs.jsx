@@ -19,7 +19,10 @@ import {
 } from "lucide-react";
 
 import {
+  Bytes,
   collection,
+  doc,
+  getDocFromServer,
   limit,
   onSnapshot,
   query,
@@ -32,6 +35,7 @@ import "./AuthenticationLogs.css";
 
 const PAGE_SIZE = 12;
 const MAX_LOGS = 500;
+const MAX_EVIDENCE_BYTES = 100_000;
 
 function dateValue(value) {
   if (!value) return null;
@@ -185,6 +189,89 @@ function Detail({ label, value }) {
   );
 }
 
+function EvidenceImage({ evidenceId }) {
+  const [preview, setPreview] = useState(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    let imageUrl;
+
+    getDocFromServer(doc(db, "authenticationEvidence", evidenceId))
+      .then((snapshot) => {
+        if (!active) return;
+        if (!snapshot.exists()) {
+          setError("This evidence image is no longer available.");
+          return;
+        }
+
+        const { jpegBytes, capturedAt, attemptId } = snapshot.data();
+        if (!(jpegBytes instanceof Bytes) || (attemptId != null && attemptId !== evidenceId)) {
+          setError("This evidence image could not be displayed.");
+          return;
+        }
+
+        const jpeg = jpegBytes.toUint8Array();
+        if (jpeg.length < 3 || jpeg.length > MAX_EVIDENCE_BYTES ||
+            jpeg[0] !== 0xff || jpeg[1] !== 0xd8 || jpeg[2] !== 0xff) {
+          setError("This evidence image could not be displayed.");
+          return;
+        }
+
+        imageUrl = URL.createObjectURL(new Blob([jpeg], { type: "image/jpeg" }));
+        setPreview({ url: imageUrl, capturedAt });
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err.code === "permission-denied"
+          ? "You do not have permission to view this evidence."
+          : "Unable to load evidence. Close it and try again.");
+      });
+
+    return () => {
+      active = false;
+      if (imageUrl) URL.revokeObjectURL(imageUrl);
+    };
+  }, [evidenceId]);
+
+  if (error || !preview) {
+    return <p className="bal-muted" role="status">{error || "Loading evidence…"}</p>;
+  }
+
+  return (
+    <figure className="bal-evidence-image">
+      <img src={preview.url} alt="Webcam image captured during the selected authentication attempt" />
+      <figcaption>
+        {dateValue(preview.capturedAt) && (
+          <span>{formatDate(preview.capturedAt)} · {formatTime(preview.capturedAt)}</span>
+        )}
+        <a className="bal-reset" href={preview.url} target="_blank" rel="noopener noreferrer">
+          Open image in new tab
+        </a>
+      </figcaption>
+    </figure>
+  );
+}
+
+function LogEvidence({ evidenceId }) {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <section className="bal-evidence" aria-label="Webcam evidence">
+      <button
+        type="button"
+        className="bal-reset"
+        aria-expanded={expanded}
+        onClick={() => setExpanded((value) => !value)}
+      >
+        <Eye size={15} />
+        {expanded ? "Close evidence" : "View evidence"}
+      </button>
+      {expanded && <EvidenceImage evidenceId={evidenceId} />}
+    </section>
+  );
+}
+
 export default function AuthenticationLogs() {
   const { user } = useAuth();
 
@@ -199,7 +286,8 @@ export default function AuthenticationLogs() {
   const [terminal, setTerminal] = useState("all");
   const [selectedDate, setSelectedDate] = useState("");
   const [page, setPage] = useState(1);
-  const [selectedLog, setSelectedLog] = useState(null);
+  const [selectedLogId, setSelectedLogId] = useState(null);
+  const selectedLog = logs.find((log) => log.id === selectedLogId);
 
   useEffect(() => {
     if (!canView) {
@@ -533,7 +621,7 @@ export default function AuthenticationLogs() {
                       type="button"
                       className="bal-view"
                       aria-label={`View log ${log.id}`}
-                      onClick={() => setSelectedLog(log)}
+                      onClick={() => setSelectedLogId(log.id)}
                     >
                       <Eye size={16} />
                     </button>
@@ -585,7 +673,7 @@ export default function AuthenticationLogs() {
       {selectedLog && (
         <div
           className="bal-modal-backdrop"
-          onClick={() => setSelectedLog(null)}
+          onClick={() => setSelectedLogId(null)}
         >
           <section
             className="bal-modal"
@@ -607,7 +695,7 @@ export default function AuthenticationLogs() {
                 className="bal-view"
                 type="button"
                 aria-label="Close details"
-                onClick={() => setSelectedLog(null)}
+                onClick={() => setSelectedLogId(null)}
               >
                 <X size={20} />
               </button>
@@ -662,13 +750,17 @@ export default function AuthenticationLogs() {
                   No failure reasons recorded.
                 </p>
               )}
+
+              {selectedLog.evidenceId === selectedLog.id && (
+                <LogEvidence key={selectedLog.id} evidenceId={selectedLog.evidenceId} />
+              )}
             </div>
 
             <footer className="bal-modal-footer">
               <button
                 type="button"
                 className="bal-reset"
-                onClick={() => setSelectedLog(null)}
+                onClick={() => setSelectedLogId(null)}
               >
                 Close Details
               </button>

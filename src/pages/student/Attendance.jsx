@@ -1,15 +1,5 @@
-<<<<<<< HEAD
-import { isInstitutionalAttendanceDocument } from "../../utils/attendanceIsolation";
-import {
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
-
-=======
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
->>>>>>> 0fa8a256fc633ce7400b9ef590526df6cbe3641b
 import {
   collection,
   getDocs,
@@ -298,63 +288,9 @@ function StudentAttendance() {
       setLoading(true);
 
       try {
-<<<<<<< HEAD
-        setLoading(true);
-
-        const attendanceQuery =
-          query(
-            collection(
-              db,
-              "attendance"
-            ),
-            where(
-              "userId",
-              "==",
-              user.uid
-            )
-          );
-
-        const snapshot =
-          await getDocs(
-            attendanceQuery
-          );
-
-        const records =
-          snapshot.docs.filter(isInstitutionalAttendanceDocument).map(
-            (document) => ({
-              id:
-                document.id,
-              ...document.data(),
-            })
-          );
-
-        records.sort(
-          (
-            first,
-            second
-          ) => {
-            const firstDate =
-              toSafeDate(
-                first.timestamp
-              )?.getTime() ||
-              0;
-
-            const secondDate =
-              toSafeDate(
-                second.timestamp
-              )?.getTime() ||
-              0;
-
-            return (
-              secondDate -
-              firstDate
-            );
-          }
-=======
         const attendanceQuery = query(
           collection(db, "attendance"),
           where("userId", "==", user.uid)
->>>>>>> 0fa8a256fc633ce7400b9ef590526df6cbe3641b
         );
 
         const snapshot = await getDocs(attendanceQuery);

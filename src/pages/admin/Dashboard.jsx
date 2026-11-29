@@ -1,4 +1,3 @@
-import { isInstitutionalAttendanceDocument } from "../../utils/attendanceIsolation";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -418,45 +417,6 @@ export default function Dashboard() {
     };
   }, []);
 
-<<<<<<< HEAD
-  useEffect(() => {
-    setLoading(true);
-    setError("");
-
-    const attendanceQuery = query(
-      collection(db, "attendance"),
-      orderBy(ATTENDANCE_TIME_FIELD, "desc"),
-      limit(200)
-    );
-
-    return onSnapshot(
-      attendanceQuery,
-      { includeMetadataChanges: true },
-      (snapshot) => {
-        setRecords(
-          snapshot.docs.filter(isInstitutionalAttendanceDocument).map((document) => {
-            const data = document.data();
-
-            return {
-              ...data,
-              id: document.id,
-              recordTime: toDate(data[ATTENDANCE_TIME_FIELD]),
-              normalizedStatus: statusOf(data.status),
-            };
-          })
-        );
-        setFromCache(snapshot.metadata.fromCache);
-        setLoading(false);
-      },
-      (subscriptionError) => {
-        setError(subscriptionError.message || "Unable to load attendance.");
-        setLoading(false);
-      }
-    );
-  }, [retryKey]);
-
-=======
->>>>>>> 0fa8a256fc633ce7400b9ef590526df6cbe3641b
   const today = dayKey(now);
 
   const students = useMemo(

@@ -547,6 +547,47 @@
   color: var(--bal-muted);
 }
 
+.bal-evidence {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.bal-evidence-image {
+  width: 100%;
+  margin: 0;
+}
+
+.bal-evidence-image img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 45vh;
+  border: 1px solid var(--bal-border);
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+.bal-evidence-image figcaption {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+  color: var(--bal-muted);
+  font-size: 11px;
+}
+
+.bal-evidence-image a {
+  text-decoration: none;
+}
+
+.bal-evidence-image a:focus-visible {
+  outline: 2px solid var(--bal-cyan);
+  outline-offset: 2px;
+}
+
 .bal-modal-footer {
   display: flex;
   justify-content: flex-end;
