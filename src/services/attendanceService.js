@@ -1,3 +1,4 @@
+import { isInstitutionalAttendanceDocument, isInstitutionalAttendanceRecord } from "../utils/attendanceIsolation";
 import {
   collection,
   doc,
@@ -241,6 +242,7 @@ function usersFromSnapshot(snapshot) {
 
 function normalizedRecords(documents, usersMap) {
   return documents
+    .filter(isInstitutionalAttendanceDocument)
     .map((document) =>
       normalizeAttendanceRecord(document, usersMap)
     )
@@ -540,6 +542,9 @@ export async function updateAttendanceRecord(
     }
 
     const before = snapshot.data();
+    if (!isInstitutionalAttendanceRecord(before)) {
+      throw new Error("Demonstration attendance is managed separately.");
+    }
     const existingUserId =
       before.userId || before.uid || before.usedId || "";
 
@@ -620,6 +625,9 @@ export async function deleteAttendanceRecord(
     }
 
     const before = snapshot.data();
+    if (!isInstitutionalAttendanceRecord(before)) {
+      throw new Error("Demonstration attendance is managed separately.");
+    }
 
     transaction.delete(attendanceRef);
 
@@ -684,7 +692,7 @@ export async function deleteAttendanceRecords(
   const batch = writeBatch(db);
 
   snapshots.forEach((snap) => {
-    if (snap.exists()) {
+    if (snap.exists() && isInstitutionalAttendanceDocument(snap)) {
       const before = snap.data();
       const logDoc = auditReference();
 
@@ -781,6 +789,9 @@ export async function fetchDeletedAttendanceAuditLogs() {
 
 export async function restoreAttendanceRecord(auditLog, adminUser) {
   const uid = actorId(adminUser);
+  if (auditLog.attendanceId?.startsWith("esp32_") || !isInstitutionalAttendanceRecord(auditLog)) {
+    throw new Error("Demonstration attendance is managed separately.");
+  }
   const targetId =
     auditLog.attendanceId || doc(collection(db, "attendance")).id;
   const attendanceRef = doc(db, "attendance", targetId);

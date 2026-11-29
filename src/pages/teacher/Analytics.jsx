@@ -1,3 +1,4 @@
+import { isInstitutionalAttendanceDocument } from "../../utils/attendanceIsolation";
 import {
   useEffect,
   useMemo,
@@ -235,7 +236,7 @@ function TeacherAnalytics() {
                     attendanceQuery
                   );
 
-                return snapshot.docs.map(
+                return snapshot.docs.filter(isInstitutionalAttendanceDocument).map(
                   (
                     document
                   ) => ({

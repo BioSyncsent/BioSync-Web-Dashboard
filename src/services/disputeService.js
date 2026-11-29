@@ -1,3 +1,4 @@
+import { isInstitutionalAttendanceDocument } from "../utils/attendanceIsolation";
 import {
   addDoc,
   collection,
@@ -607,7 +608,7 @@ export function subscribeToDisputesManagement(
         const nextAttendance =
           {};
 
-        snapshot.docs.forEach(
+        snapshot.docs.filter(isInstitutionalAttendanceDocument).forEach(
           (
             attendanceDocument
           ) => {
@@ -793,7 +794,8 @@ export function subscribeToTeacherDisputes(
                     );
 
                   if (
-                    attendanceSnapshot.exists()
+                    attendanceSnapshot.exists() &&
+                    isInstitutionalAttendanceDocument(attendanceSnapshot)
                   ) {
                     attendance =
                       normalizeAttendanceDocument(
@@ -947,6 +949,7 @@ export function subscribeToStudentAttendance(
     (snapshot) => {
       const records =
         snapshot.docs
+          .filter(isInstitutionalAttendanceDocument)
           .map(
             (
               attendanceDocument
@@ -1111,7 +1114,7 @@ export function subscribeToStudentDisputes(
         const nextAttendance =
           {};
 
-        snapshot.docs.forEach(
+        snapshot.docs.filter(isInstitutionalAttendanceDocument).forEach(
           (
             attendanceDocument
           ) => {
@@ -1380,6 +1383,11 @@ export async function createStudentDispute(
   if (
     formData.attendanceId
   ) {
+    const attendance = await getDoc(doc(db, "attendance", formData.attendanceId));
+    if (attendance.exists() && !isInstitutionalAttendanceDocument(attendance)) {
+      throw new Error("Demonstration attendance cannot be disputed.");
+    }
+
     const activeStatuses =
       [
         "pending",
@@ -1823,6 +1831,16 @@ export async function reviewDisputeByTeacher({
   }
 
 
+  const attendanceRef = decision === "approved" && attendanceId
+    ? doc(db, "attendance", attendanceId)
+    : null;
+  if (attendanceRef) {
+    const attendance = await getDoc(attendanceRef);
+    if (attendance.exists() && !isInstitutionalAttendanceDocument(attendance)) {
+      throw new Error("Demonstration attendance cannot be corrected through disputes.");
+    }
+  }
+
   await updateDoc(
     doc(
       db,
@@ -1866,17 +1884,9 @@ export async function reviewDisputeByTeacher({
     create a brand-new attendance document.
   */
 
-  if (
-    decision ===
-      "approved" &&
-    attendanceId
-  ) {
+  if (attendanceRef) {
     await updateDoc(
-      doc(
-        db,
-        "attendance",
-        attendanceId
-      ),
+      attendanceRef,
 
       {
         status:

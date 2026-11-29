@@ -1,3 +1,4 @@
+import { isInstitutionalAttendanceDocument } from "../../utils/attendanceIsolation";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -125,7 +126,7 @@ export default function Dashboard() {
       { includeMetadataChanges: true },
       (snapshot) => {
         setRecords(
-          snapshot.docs.map((document) => {
+          snapshot.docs.filter(isInstitutionalAttendanceDocument).map((document) => {
             const data = document.data();
 
             return {

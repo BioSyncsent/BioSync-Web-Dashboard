@@ -1,3 +1,4 @@
+import { isInstitutionalAttendanceDocument } from "../../utils/attendanceIsolation";
 import {
   useEffect,
   useMemo,
@@ -225,7 +226,7 @@ function StudentAnalytics() {
           ]);
 
         const attendanceRecords =
-          attendanceSnapshot.docs.map(
+          attendanceSnapshot.docs.filter(isInstitutionalAttendanceDocument).map(
             (document) => ({
               id:
                 document.id,

@@ -1,3 +1,4 @@
+import { isInstitutionalAttendanceDocument } from "../../utils/attendanceIsolation";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -280,7 +281,7 @@ function useTeacherData(uid, department, allowed, retry) {
 
               attendanceResults.set(id, {
                 cached: attendanceSnapshot.metadata.fromCache,
-                records: attendanceSnapshot.docs.map((document) => ({
+                records: attendanceSnapshot.docs.filter(isInstitutionalAttendanceDocument).map((document) => ({
                   ...document.data(),
                   id: document.id,
                 })),

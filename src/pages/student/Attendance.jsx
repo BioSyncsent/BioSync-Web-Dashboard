@@ -1,3 +1,4 @@
+import { isInstitutionalAttendanceDocument } from "../../utils/attendanceIsolation";
 import {
   useEffect,
   useMemo,
@@ -139,7 +140,7 @@ function StudentAttendance() {
           );
 
         const records =
-          snapshot.docs.map(
+          snapshot.docs.filter(isInstitutionalAttendanceDocument).map(
             (document) => ({
               id:
                 document.id,
