@@ -730,3 +730,388 @@
   .ta-dialog button,
   .teacher-attendance .ta-stat { transition: none; }
 }
+/* Teacher manual attendance */
+.ta-manual-dialog {
+  width: min(650px, calc(100vw - 30px));
+}
+
+.ta-manual-dialog form {
+  margin: 0;
+}
+
+.ta-manual-notice {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border: 1px solid rgba(37, 186, 231, 0.2);
+  border-radius: 10px;
+  background: rgba(37, 186, 231, 0.06);
+  color: #a9c9d8;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.ta-manual-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ta-manual-form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  color: #a9c9d8;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ta-manual-wide {
+  grid-column: 1 / -1;
+}
+
+.ta-manual-dialog .ta-manual-form-grid input,
+.ta-manual-dialog .ta-manual-form-grid select,
+.ta-manual-dialog .ta-manual-form-grid textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 42px;
+  margin: 0;
+  padding: 11px 12px;
+  border: 1px solid rgba(37, 186, 231, 0.22);
+  border-radius: 9px;
+  background: #041820;
+  color: #e5f3fa;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  color-scheme: dark;
+}
+
+.ta-manual-dialog .ta-manual-form-grid textarea {
+  min-height: 105px;
+  resize: vertical;
+}
+
+.ta-manual-dialog .ta-manual-form-grid input[readonly] {
+  background: rgba(37, 186, 231, 0.04);
+  color: #7ecce1;
+}
+
+.ta-manual-form-grid textarea::placeholder {
+  color: #688c9e;
+}
+
+.ta-manual-form-grid small {
+  color: #7697a7;
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.ta-manual-form-grid input:focus,
+.ta-manual-form-grid select:focus,
+.ta-manual-form-grid textarea:focus {
+  outline: 2px solid rgba(37, 186, 231, 0.55);
+  outline-offset: 2px;
+  border-color: #25bae7;
+}
+
+.ta-manual-previous {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(127, 180, 201, 0.12);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.ta-manual-previous strong {
+  color: #82a5b6;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ta-manual-previous p {
+  margin: 7px 0 0;
+  color: #bad0da;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ta-manual-error {
+  margin: 15px 0 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  border-radius: 9px;
+  background: rgba(248, 113, 113, 0.08);
+  color: #ffb2b2;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ta-manual-success {
+  padding: 24px 12px;
+  text-align: center;
+}
+
+.ta-manual-success > svg {
+  color: #43dca5;
+}
+
+.ta-manual-success h3 {
+  margin: 14px 0 10px;
+  color: #e4f5fd;
+  font-size: 19px;
+}
+
+.ta-manual-success p {
+  color: #b2cbd7;
+  line-height: 1.7;
+}
+
+.ta-manual-success small {
+  color: #7e9dab;
+}
+
+.ta-manual-row-actions {
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 520px) {
+  .ta-manual-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ta-manual-dialog .ta-dialog-footer {
+    flex-wrap: wrap;
+  }
+}
+/* Manual attendance — polished success popup */
+dialog.ta-dialog.ta-manual-dialog:has(.tm-success) {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid rgba(37, 186, 231, 0.3);
+  border-radius: 22px;
+  background:
+    radial-gradient(
+      ellipse at 50% 35%,
+      rgba(37, 186, 231, 0.07),
+      transparent 65%
+    ),
+    #061a23;
+  box-shadow:
+    0 30px 100px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  animation: taSuccessEnter 280ms ease-out;
+}
+
+dialog.ta-manual-dialog:has(.tm-success)::backdrop {
+  background: rgba(0, 8, 14, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* Compact header */
+dialog.ta-manual-dialog:has(.tm-success) .ta-dialog-header {
+  align-items: center;
+  gap: 16px;
+  padding: 22px 24px;
+  border-bottom: 1px solid rgba(37, 186, 231, 0.12);
+  background: transparent;
+}
+
+dialog.ta-manual-dialog:has(.tm-success) .ta-eyebrow {
+  display: block;
+  margin: 0 0 8px;
+  color: #25bae7;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.17em;
+}
+
+dialog.ta-manual-dialog:has(.tm-success) .ta-dialog-header h2 {
+  margin: 0;
+  color: #edf8fd;
+  font-size: 23px;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+}
+
+dialog.ta-manual-dialog:has(.tm-success) .ta-icon-button {
+  flex: 0 0 34px;
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 1px solid rgba(130, 183, 204, 0.18);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+  color: #91b0bf;
+}
+
+dialog.ta-manual-dialog:has(.tm-success) .ta-icon-button:hover {
+  border-color: rgba(37, 186, 231, 0.45);
+  background: rgba(37, 186, 231, 0.1);
+  color: #e5f7ff;
+}
+
+/* Centered success content */
+dialog.ta-manual-dialog:has(.tm-success) .ta-dialog-body {
+  padding: 0 24px;
+}
+
+dialog.ta-manual-dialog .ta-dialog-body .tm-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 34px 8px 30px;
+  text-align: center;
+}
+
+/* Shield inside a circular badge */
+dialog.ta-manual-dialog .ta-dialog-body .tm-success > svg {
+  display: block;
+  flex: 0 0 auto;
+  width: 82px;
+  height: 82px;
+  margin: 0 auto 23px;
+  padding: 22px;
+  overflow: visible;
+  border: 1px solid rgba(67, 220, 165, 0.35);
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle at 35% 25%,
+      rgba(110, 255, 205, 0.15),
+      rgba(67, 220, 165, 0.04) 75%
+    );
+  color: #5ce5b4;
+  box-shadow:
+    0 0 0 8px rgba(67, 220, 165, 0.035),
+    0 0 32px rgba(67, 220, 165, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  animation: taSuccessBadge 420ms ease-out;
+}
+
+dialog.ta-manual-dialog .ta-dialog-body .tm-success h3 {
+  margin: 0 0 12px;
+  color: #eefaf7;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+}
+
+dialog.ta-manual-dialog .ta-dialog-body .tm-success p {
+  max-width: 330px;
+  margin: 0;
+  color: #a8c2cf;
+  font-size: 13px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+/* Automatic update message */
+dialog.ta-manual-dialog .ta-dialog-body .tm-success small {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 19px;
+  padding: 7px 11px;
+  border: 1px solid rgba(37, 186, 231, 0.14);
+  border-radius: 999px;
+  background: rgba(37, 186, 231, 0.045);
+  color: #89afc0;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+dialog.ta-manual-dialog .tm-success small::before {
+  content: "";
+  flex: 0 0 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #43dca5;
+  box-shadow: 0 0 7px rgba(67, 220, 165, 0.45);
+}
+
+/* Full-width close button */
+dialog.ta-manual-dialog:has(.tm-success) .ta-dialog-footer {
+  display: flex;
+  padding: 0 24px 24px;
+  border: 0;
+  background: transparent;
+}
+
+dialog.ta-manual-dialog:has(.tm-success) .ta-dialog-footer button {
+  width: 100%;
+  min-height: 43px;
+  border: 1px solid rgba(37, 186, 231, 0.32);
+  border-radius: 11px;
+  background: rgba(37, 186, 231, 0.1);
+  color: #a9e9fc;
+  font-size: 12px;
+  font-weight: 700;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease;
+}
+
+dialog.ta-manual-dialog:has(.tm-success) .ta-dialog-footer button:hover {
+  border-color: #25bae7;
+  background: rgba(37, 186, 231, 0.18);
+}
+
+/* Gentle entrance */
+@keyframes taSuccessEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes taSuccessBadge {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.ta-manual-dialog:has(.tm-success),
+  dialog.ta-manual-dialog .ta-dialog-body .tm-success > svg {
+    animation: none;
+  }
+}
+
+@media (max-width: 480px) {
+  dialog.ta-manual-dialog:has(.tm-success) .ta-dialog-header {
+    padding: 20px;
+  }
+
+  dialog.ta-manual-dialog:has(.tm-success) .ta-dialog-body {
+    padding-inline: 20px;
+  }
+
+  dialog.ta-manual-dialog:has(.tm-success) .ta-dialog-footer {
+    padding: 0 20px 20px;
+  }
+
+  dialog.ta-manual-dialog .ta-dialog-body .tm-success h3 {
+    font-size: 21px;
+  }
+}
